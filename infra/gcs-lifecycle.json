@@ -1,0 +1,14 @@
+{
+  "rule": [
+    {
+      "action": { "type": "Delete" },
+      "condition": { "age": 730 },
+      "_comment": "Proof photos are retained 2 years — long enough to cover any realistic damage dispute, short enough that we are not holding photographs of people's homes indefinitely."
+    },
+    {
+      "action": { "type": "SetStorageClass", "storageClass": "NEARLINE" },
+      "condition": { "age": 60 },
+      "_comment": "After 60 days a proof photo is almost never read again. Nearline is ~half the price for the same durability."
+    }
+  ]
+}

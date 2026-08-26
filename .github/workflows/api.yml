@@ -1,0 +1,219 @@
+name: API — test & deploy
+
+on:
+  push:
+    branches: [main]
+    paths: ['apps/api/**', '.github/workflows/api.yml']
+  pull_request:
+    paths: ['apps/api/**']
+
+concurrency:
+  # A second push to the same branch cancels the first — but never cancels a
+  # deploy that is already talking to Cloud Run.
+  group: api-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  test:
+    name: Typecheck, lint & test
+    runs-on: ubuntu-latest
+
+    services:
+      # PostGIS, not plain Postgres. The zone and proximity queries are the core
+      # of the dispatcher, so CI has to run against the real extension.
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: bariq
+          POSTGRES_PASSWORD: bariq
+          POSTGRES_DB: bariq_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U bariq"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://bariq:bariq@localhost:5432/bariq_test?schema=public
+      REDIS_URL: redis://localhost:6379
+      NODE_ENV: test
+      # Throwaway values — the config schema refuses to boot without them, and
+      # the production guard rails reject these shapes when NODE_ENV=production.
+      JWT_ACCESS_SECRET: ci_only_access_secret_padded_to_thirty_two_chars
+      JWT_REFRESH_SECRET: ci_only_refresh_secret_padded_to_thirty_two_ch
+      FIELD_ENCRYPTION_KEY: '0000000000000000000000000000000000000000000000000000000000000000'
+      HASH_PEPPER: ci_only_pepper_value
+      STORAGE_BUCKET: bariq-ci
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+
+      - name: Install
+        working-directory: apps/api
+        run: npm ci
+
+      - name: Generate Prisma client
+        working-directory: apps/api
+        run: npx prisma generate
+
+      - name: Apply migrations
+        working-directory: apps/api
+        run: npx prisma migrate deploy
+
+      - name: Typecheck
+        working-directory: apps/api
+        run: npx tsc --noEmit
+
+      - name: Lint
+        working-directory: apps/api
+        run: npm run lint --if-present
+
+      - name: Unit tests
+        working-directory: apps/api
+        run: npm test -- --passWithNoTests
+
+      - name: Seed check
+        # Catches a schema/seed drift before it reaches a real database.
+        working-directory: apps/api
+        run: npm run prisma:seed
+
+      - name: Build
+        working-directory: apps/api
+        run: npm run build
+
+  security:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Audit
+        working-directory: apps/api
+        # High and above fails the build. Moderate findings are reported but do
+        # not block — the transitive-dependency noise floor is too high for that
+        # to be actionable.
+        run: npm audit --audit-level=high
+
+      - name: Check for committed secrets
+        run: |
+          if grep -rInE '(HYPERPAY_ACCESS_TOKEN|SMS_API_KEY|FIREBASE_SERVICE_ACCOUNT_B64)=[A-Za-z0-9]' \
+               --include='*.ts' --include='*.yml' --include='*.env' . \
+               | grep -v '.env.example'; then
+            echo "::error::A real secret appears to be committed"
+            exit 1
+          fi
+
+  deploy:
+    name: Deploy to Cloud Run
+    needs: [test, security]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: production
+
+    permissions:
+      contents: read
+      id-token: write # Workload Identity Federation — no long-lived JSON key
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOY_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build and push image
+        run: |
+          gcloud auth configure-docker europe-west1-docker.pkg.dev --quiet
+          IMAGE="europe-west1-docker.pkg.dev/${{ secrets.GCP_PROJECT }}/bariq/api:${{ github.sha }}"
+          docker build -f apps/api/Dockerfile -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Run migrations
+        # Migrations run as a one-off Cloud Run job BEFORE the new revision
+        # takes traffic. Running them at container start would mean N instances
+        # racing the same migration on a scale-out.
+        run: |
+          gcloud run jobs update bariq-migrate \
+            --image "$IMAGE" \
+            --region europe-west1 \
+            --command npx --args "prisma,migrate,deploy" \
+            --set-secrets DATABASE_URL=bariq-database-url:latest \
+            --quiet
+          gcloud run jobs execute bariq-migrate --region europe-west1 --wait
+
+      - name: Deploy revision (no traffic yet)
+        run: |
+          gcloud run deploy bariq-api \
+            --image "$IMAGE" \
+            --region europe-west1 \
+            --platform managed \
+            --no-traffic \
+            --tag "sha-${GITHUB_SHA::7}" \
+            --min-instances 1 \
+            --max-instances 20 \
+            --cpu 1 --memory 1Gi \
+            --concurrency 80 \
+            --timeout 120 \
+            --service-account bariq-api@${{ secrets.GCP_PROJECT }}.iam.gserviceaccount.com \
+            --set-env-vars "NODE_ENV=production,TZ=UTC,STORAGE_DRIVER=gcs" \
+            --set-secrets "DATABASE_URL=bariq-database-url:latest,\
+          REDIS_URL=bariq-redis-url:latest,\
+          JWT_ACCESS_SECRET=bariq-jwt-access:latest,\
+          JWT_REFRESH_SECRET=bariq-jwt-refresh:latest,\
+          FIELD_ENCRYPTION_KEY=bariq-field-key:latest,\
+          HASH_PEPPER=bariq-hash-pepper:latest,\
+          HYPERPAY_ENTITY_ID=bariq-hyperpay-entity:latest,\
+          HYPERPAY_ACCESS_TOKEN=bariq-hyperpay-token:latest,\
+          HYPERPAY_WEBHOOK_SECRET=bariq-hyperpay-webhook:latest,\
+          SMS_API_KEY=bariq-sms-key:latest,\
+          FIREBASE_SERVICE_ACCOUNT_B64=bariq-firebase-sa:latest,\
+          GOOGLE_MAPS_SERVER_KEY=bariq-maps-server-key:latest" \
+            --quiet
+
+      - name: Smoke test the new revision
+        run: |
+          URL=$(gcloud run services describe bariq-api --region europe-west1 \
+                  --format 'value(status.traffic[0].url)')
+          TAGGED="https://sha-${GITHUB_SHA::7}---${URL#https://}"
+
+          for i in $(seq 1 10); do
+            if curl -fsS "$TAGGED/health/ready" | grep -q '"status":"ready"'; then
+              echo "Revision is ready"
+              exit 0
+            fi
+            sleep 6
+          done
+          echo "::error::New revision never became ready — traffic not shifted"
+          exit 1
+
+      - name: Shift traffic
+        run: |
+          gcloud run services update-traffic bariq-api \
+            --region europe-west1 --to-latest --quiet

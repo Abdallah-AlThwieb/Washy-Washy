@@ -1,0 +1,27 @@
+node_modules/
+dist/
+build/
+.next/
+.env
+.env.*
+!.env.example
+*.log
+coverage/
+.DS_Store
+.dart_tool/
+.flutter-plugins*
+**/ios/Pods/
+**/android/.gradle/
+**/android/local.properties
+**/*.jks
+**/GoogleService-Info.plist
+**/google-services.json
+*.tfstate*
+.terraform/
+uploads/
+
+# Android signing — losing or leaking these means you can no longer publish
+# updates to the same Play listing.
+**/android/key.properties
+**/*.jks
+**/*.keystore

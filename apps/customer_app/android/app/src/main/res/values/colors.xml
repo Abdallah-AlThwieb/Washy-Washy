@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tints the small monochrome icon in the Android status bar. -->
+    <color name="bariq_notification">#2BC4F3</color>
+</resources>

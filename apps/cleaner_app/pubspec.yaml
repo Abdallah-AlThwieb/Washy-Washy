@@ -1,0 +1,67 @@
+name: bariq_cleaner
+description: Bariq for cleaners — night routes, job flow and proof capture.
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  flutter_riverpod: ^2.5.1
+  go_router: ^14.2.7
+
+  dio: ^5.7.0
+  flutter_secure_storage: ^9.2.2
+  shared_preferences: ^2.3.2
+
+  # Offline job queue. A cleaner in a basement has no signal, so completed
+  # steps are written locally and flushed when the phone reconnects.
+  hive_flutter: ^1.1.0
+
+  google_maps_flutter: ^2.9.0
+  geolocator: ^13.0.1
+  # Keeps location reporting alive with the screen off during a night route.
+  flutter_background_geolocation: ^4.16.2
+
+  firebase_core: ^3.6.0
+  firebase_messaging: ^15.1.3
+  firebase_crashlytics: ^4.1.3
+  flutter_local_notifications: ^17.2.3
+
+  # Proof photos are taken in-app, never picked from the gallery — a gallery
+  # pick would let someone submit yesterday's photo for today's job.
+  camera: ^0.11.0+2
+  image: ^4.2.0
+
+  google_fonts: ^6.2.1
+  intl: ^0.20.2
+  url_launcher: ^6.3.0
+  package_info_plus: ^8.0.2
+  device_info_plus: ^10.1.2
+  audioplayers: ^6.1.0
+  vibration: ^2.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  mocktail: ^1.0.4
+  flutter_launcher_icons: ^0.13.1
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/sounds/
+    - assets/images/
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: 'assets/images/app_icon.png'
+  adaptive_icon_background: '#0B1220'

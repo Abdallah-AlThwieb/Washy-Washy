@@ -1,0 +1,1047 @@
+// ============================================================================
+// Bariq — Mobile Car Wash Platform (Jordan)
+// PostgreSQL 16 + PostGIS.  All monetary values are INTEGER FILS (1 JOD = 1000).
+// ============================================================================
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions", "relationJoins"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [postgis, pg_trgm, pgcrypto]
+}
+
+// ─────────────────────────────── ENUMS ──────────────────────────────────────
+
+enum UserRole {
+  CUSTOMER
+  CLEANER
+  DISPATCHER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum UserStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum Locale {
+  ar
+  en
+}
+
+/// Wash execution windows. NIGHT is the core USP (00:00–06:00 Asia/Amman).
+enum TimeWindow {
+  MORNING // 08:00–12:00
+  AFTERNOON // 12:00–17:00
+  EVENING // 17:00–22:00
+  NIGHT // 00:00–06:00  <- USP
+}
+
+enum BookingKind {
+  ONE_TIME
+  SUBSCRIPTION_OCCURRENCE
+}
+
+enum BookingStatus {
+  DRAFT // cart, not yet paid
+  PENDING_PAYMENT // awaiting gateway confirmation
+  SCHEDULED // paid/authorised, waiting for dispatch
+  DISPATCHING // auto-dispatcher searching for a van
+  ASSIGNED // cleaner accepted
+  EN_ROUTE // cleaner driving to the pin
+  ARRIVED // cleaner at the parking spot
+  IN_PROGRESS // wash started
+  AWAITING_PROOF // wash done, proof upload incomplete
+  COMPLETED // proof verified, funds captured
+  CANCELLED_BY_CUSTOMER
+  CANCELLED_BY_OPS
+  FAILED_UNREACHABLE // car not found / blocked / no access
+  EXPIRED // never dispatched in window
+}
+
+enum CancellationActor {
+  CUSTOMER
+  OPS
+  SYSTEM
+}
+
+enum SubscriptionTier {
+  BASIC // 4 external washes / month
+  PREMIUM_VIP // 4 external + internal + tyre shine + wax / month
+}
+
+enum SubscriptionStatus {
+  PENDING_PAYMENT
+  ACTIVE
+  PAUSED
+  PAST_DUE
+  CANCELLED
+  EXPIRED
+}
+
+enum SlotStatus {
+  PLANNED // generated, editable by customer
+  LOCKED // inside the 6h freeze window
+  BOOKED // materialised into a Booking
+  SKIPPED // customer paused / rescheduled away
+  CONSUMED // wash completed
+  FORFEITED // window passed unused
+}
+
+enum VanStatus {
+  OFFLINE
+  IDLE
+  ON_ROUTE
+  WASHING
+  RESTOCKING
+  MAINTENANCE
+}
+
+/// Self-contained vans carry their own water tank + generator and need no site utilities.
+enum VanCapability {
+  SELF_CONTAINED
+  NEEDS_SITE_WATER
+  NEEDS_SITE_POWER
+}
+
+enum PaymentProvider {
+  HYPERPAY // primary card acquirer (Visa/Mastercard/Apple Pay) — CBJ licensed
+  EFAWATEERCOM // Jordanian national bill-payment rail
+  ZAIN_CASH // mobile wallet
+  ORANGE_MONEY // mobile wallet
+  CLIQ // instant bank transfer (JoPACC)
+  WALLET // internal Bariq wallet balance
+  CASH // cash on delivery
+  STRIPE_SANDBOX // test-only; NOT available for live JOD settlement
+}
+
+enum PaymentStatus {
+  INITIATED
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+  CHARGEBACK
+  VOIDED
+}
+
+enum LedgerDirection {
+  CREDIT
+  DEBIT
+}
+
+enum LedgerReason {
+  TOPUP
+  BOOKING_PAYMENT
+  BOOKING_REFUND
+  SUBSCRIPTION_CHARGE
+  PROMO_CREDIT
+  GOODWILL_CREDIT
+  CANCELLATION_FEE
+  PAYOUT_ADJUSTMENT
+}
+
+enum ProofKind {
+  BEFORE
+  AFTER
+  PARKED_CAR // uploaded by the customer when pinning
+  DAMAGE_NOTE
+  AREA_DRIED // proof the parking spot was left dry & clean
+}
+
+enum NotificationChannel {
+  PUSH
+  SMS
+  WHATSAPP
+  EMAIL
+  IN_APP
+}
+
+// ─────────────────────────── IDENTITY & ACCESS ──────────────────────────────
+
+model User {
+  id              String     @id @default(uuid()) @db.Uuid
+  /// E.164, e.g. +9627XXXXXXXX. Unique login identity.
+  phone           String     @unique @db.VarChar(20)
+  phoneVerifiedAt DateTime?
+  email           String?    @unique @db.VarChar(160)
+  fullName        String?    @db.VarChar(120)
+  role            UserRole   @default(CUSTOMER)
+  status          UserStatus @default(PENDING_VERIFICATION)
+  locale          Locale     @default(ar)
+  avatarKey       String?    @db.VarChar(255)
+
+  /// Argon2id hash — only ever set for ADMIN/DISPATCHER web logins.
+  passwordHash  String?  @db.VarChar(255)
+  totpSecretEnc String?  @db.VarChar(255) // AES-GCM encrypted, admins only
+  mfaEnabled    Boolean  @default(false)
+
+  referralCode String? @unique @db.VarChar(12)
+  referredById String? @db.Uuid
+  referredBy   User?   @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals    User[]  @relation("Referrals")
+
+  marketingOptIn Boolean   @default(false)
+  /// Soft delete for PDPL "right to erasure" — PII scrubbed, financial rows retained.
+  deletedAt      DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  vehicles       Vehicle[]
+  locations      SavedLocation[]
+  bookings       Booking[]         @relation("CustomerBookings")
+  subscriptions  Subscription[]
+  wallet         Wallet?
+  devices        DeviceToken[]
+  sessions       Session[]
+  cleanerProfile CleanerProfile?
+  reviewsWritten Review[]          @relation("ReviewAuthor")
+  notifications  NotificationLog[]
+  auditLogs      AuditLog[]
+  payments       Payment[]
+
+  @@index([role, status])
+  @@index([createdAt])
+  @@map("users")
+}
+
+/// Refresh-token family. Rotation + reuse detection (see AuthService).
+model Session {
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// SHA-256 of the refresh token — the raw token is never stored.
+  refreshTokenHash String    @unique @db.VarChar(64)
+  familyId         String    @db.Uuid
+  deviceId         String?   @db.VarChar(128)
+  userAgent        String?   @db.VarChar(255)
+  ipHash           String?   @db.VarChar(64) // hashed, not raw IP
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  replacedById     String?   @db.Uuid
+  createdAt        DateTime  @default(now())
+
+  @@index([userId, revokedAt])
+  @@index([familyId])
+  @@map("sessions")
+}
+
+/// OTP challenges. Codes are hashed; attempts are throttled per phone + per IP.
+model OtpChallenge {
+  id          String    @id @default(uuid()) @db.Uuid
+  phone       String    @db.VarChar(20)
+  codeHash    String    @db.VarChar(64)
+  purpose     String    @db.VarChar(32) // LOGIN | PHONE_CHANGE | DELETE_ACCOUNT
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(5)
+  consumedAt  DateTime?
+  expiresAt   DateTime
+  ipHash      String?   @db.VarChar(64)
+  createdAt   DateTime  @default(now())
+
+  @@index([phone, createdAt])
+  @@index([expiresAt])
+  @@map("otp_challenges")
+}
+
+model DeviceToken {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fcmToken   String   @unique @db.VarChar(255)
+  platform   String   @db.VarChar(16) // ios | android
+  appVersion String?  @db.VarChar(20)
+  lastSeenAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@map("device_tokens")
+}
+
+// ────────────────────────── CUSTOMER ASSETS ─────────────────────────────────
+
+model Vehicle {
+  id      String @id @default(uuid()) @db.Uuid
+  ownerId String @db.Uuid
+  owner   User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  /// Jordanian plate: {regionCode}-{number}, e.g. "21-45678". Stored normalised.
+  plateNumber String  @db.VarChar(20)
+  plateRegion String? @db.VarChar(8)
+  make        String  @db.VarChar(40)
+  model       String  @db.VarChar(40)
+  year        Int?
+  color       String  @db.VarChar(24)
+  /// Drives pricing: SEDAN | SUV | PICKUP | VAN | LUXURY
+  sizeClass   String  @default("SEDAN") @db.VarChar(16)
+  photoKey    String? @db.VarChar(255)
+  isDefault   Boolean @default(false)
+  notes       String? @db.VarChar(500)
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  bookings      Booking[]
+  subscriptions Subscription[]
+
+  @@unique([ownerId, plateNumber])
+  @@index([ownerId, isDefault])
+  @@map("vehicles")
+}
+
+/// A pinned wash location with the parking detail the cleaner physically needs.
+model SavedLocation {
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  label String  @db.VarChar(60) // "Home", "Office", "Abdali Mall"
+  lat   Decimal @db.Decimal(10, 7)
+  lng   Decimal @db.Decimal(10, 7)
+  /// PostGIS geography(Point,4326) kept in sync by trigger — used for zone lookup.
+  geo   Unsupported("geography(Point, 4326)")?
+
+  /// Reverse-geocoded, editable by the user.
+  addressLine    String? @db.VarChar(255)
+  buildingName   String? @db.VarChar(80)
+  /// MANDATORY for underground parking — "B2", "Ground", "Rooftop"
+  parkingFloor   String? @db.VarChar(24)
+  /// MANDATORY — "Spot 14"
+  parkingSpot    String? @db.VarChar(24)
+  /// Gate code / guard instructions. Encrypted at rest (AES-256-GCM).
+  accessNotesEnc String? @db.Text
+
+  hasWaterOutlet Boolean? // null = unknown, ask at checkout
+  hasPowerOutlet Boolean?
+  isCovered      Boolean  @default(false) // affects night lighting kit
+
+  zoneId String? @db.Uuid
+  zone   Zone?   @relation(fields: [zoneId], references: [id], onDelete: SetNull)
+
+  isDefault Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  bookings      Booking[]
+  subscriptions Subscription[]
+
+  @@index([userId, isDefault])
+  @@index([zoneId])
+  @@map("saved_locations")
+}
+
+// ─────────────────────────── GEO / OPERATIONS ───────────────────────────────
+
+/// Operating zone (e.g. Abdoun, Dabouq, Khalda). Night dispatch groups by zone.
+model Zone {
+  id     String @id @default(uuid()) @db.Uuid
+  nameEn String @db.VarChar(80)
+  nameAr String @db.VarChar(80)
+  city   String @default("Amman") @db.VarChar(60)
+  /// Polygon covering the serviceable area.
+  boundary    Unsupported("geography(Polygon, 4326)")
+  centroidLat Decimal @db.Decimal(10, 7)
+  centroidLng Decimal @db.Decimal(10, 7)
+
+  isActive           Boolean @default(true)
+  /// Zones may opt out of the 00:00–06:00 window (e.g. noise-sensitive areas).
+  nightEnabled       Boolean @default(true)
+  /// Surge/zone multiplier in basis points. 10000 = 1.00x
+  priceMultiplierBps Int     @default(10000)
+  /// Minimum jobs required before a van is sent at night.
+  nightMinJobs       Int     @default(3)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  locations  SavedLocation[]
+  bookings   Booking[]
+  vans       Van[]
+  capacities ZoneCapacity[]
+
+  @@unique([city, nameEn])
+  @@index([isActive, nightEnabled])
+  @@map("zones")
+}
+
+/// Per zone / per day / per window supply cap — the booking engine checks this.
+model ZoneCapacity {
+  id     String @id @default(uuid()) @db.Uuid
+  zoneId String @db.Uuid
+  zone   Zone   @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  /// 0 = Sunday … 6 = Saturday (Asia/Amman week starts Sunday).
+  dayOfWeek Int        @db.SmallInt
+  window    TimeWindow
+  maxJobs   Int        @default(20)
+
+  @@unique([zoneId, dayOfWeek, window])
+  @@map("zone_capacities")
+}
+
+model Van {
+  id          String        @id @default(uuid()) @db.Uuid
+  code        String        @unique @db.VarChar(16) // "VAN-01"
+  plateNumber String        @unique @db.VarChar(20)
+  capability  VanCapability @default(SELF_CONTAINED)
+  status      VanStatus     @default(OFFLINE)
+
+  waterCapacityL   Int     @default(400)
+  waterRemainingL  Int     @default(400)
+  /// Litres consumed by an average external wash — used for route planning.
+  litresPerWash    Int     @default(18)
+  hasGenerator     Boolean @default(true)
+  hasNightLighting Boolean @default(true)
+
+  homeZoneId String? @db.Uuid
+  homeZone   Zone?   @relation(fields: [homeZoneId], references: [id], onDelete: SetNull)
+
+  lastLat    Decimal?                               @db.Decimal(10, 7)
+  lastLng    Decimal?                               @db.Decimal(10, 7)
+  lastGeo    Unsupported("geography(Point, 4326)")?
+  lastPingAt DateTime?
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  cleaners  CleanerProfile[]
+  bookings  Booking[]
+  routes    NightRoute[]
+  inventory VanInventory[]
+
+  @@index([status, isActive])
+  @@map("vans")
+}
+
+model CleanerProfile {
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @unique @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  employeeCode        String    @unique @db.VarChar(16)
+  nationalId          String?   @db.VarChar(64) // encrypted at rest
+  licenseExpiry       DateTime?
+  /// Cleared to work the 00:00–06:00 shift (requires night-driving clearance).
+  nightShiftCertified Boolean   @default(false)
+
+  vanId String? @db.Uuid
+  van   Van?    @relation(fields: [vanId], references: [id], onDelete: SetNull)
+
+  isOnShift      Boolean                                @default(false)
+  shiftStartedAt DateTime?
+  lastLat        Decimal?                               @db.Decimal(10, 7)
+  lastLng        Decimal?                               @db.Decimal(10, 7)
+  lastGeo        Unsupported("geography(Point, 4326)")?
+  lastPingAt     DateTime?
+
+  ratingAvg     Decimal @default(5.0) @db.Decimal(3, 2)
+  ratingCount   Int     @default(0)
+  completedJobs Int     @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bookings Booking[]
+  routes   NightRoute[]
+  offers   DispatchOffer[]
+
+  @@index([isOnShift, nightShiftCertified])
+  @@map("cleaner_profiles")
+}
+
+model InventoryItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  sku       String   @unique @db.VarChar(32)
+  nameEn    String   @db.VarChar(80)
+  nameAr    String   @db.VarChar(80)
+  unit      String   @db.VarChar(16) // L | ml | pcs
+  reorderAt Int      @default(5)
+  createdAt DateTime @default(now())
+
+  vanStock VanInventory[]
+
+  @@map("inventory_items")
+}
+
+model VanInventory {
+  id        String        @id @default(uuid()) @db.Uuid
+  vanId     String        @db.Uuid
+  van       Van           @relation(fields: [vanId], references: [id], onDelete: Cascade)
+  itemId    String        @db.Uuid
+  item      InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  quantity  Int           @default(0)
+  updatedAt DateTime      @updatedAt
+
+  @@unique([vanId, itemId])
+  @@map("van_inventory")
+}
+
+// ───────────────────────────── CATALOGUE ────────────────────────────────────
+
+model ServicePackage {
+  id            String  @id @default(uuid()) @db.Uuid
+  code          String  @unique @db.VarChar(32) // EXTERIOR_FOAM, FULL_DETAIL…
+  nameEn        String  @db.VarChar(80)
+  nameAr        String  @db.VarChar(80)
+  descriptionEn String? @db.VarChar(400)
+  descriptionAr String? @db.VarChar(400)
+
+  /// Base price in fils for a SEDAN. Size uplift lives in ServicePricing.
+  basePriceFils Int
+  durationMin   Int @default(35)
+  /// Water needed — night routing uses this against Van.waterRemainingL.
+  waterUsageL   Int @default(18)
+
+  includesInterior  Boolean @default(false)
+  includesTyreShine Boolean @default(false)
+  includesWax       Boolean @default(false)
+
+  isActive  Boolean @default(true)
+  sortOrder Int     @default(0)
+  iconKey   String? @db.VarChar(255)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  pricing      ServicePricing[]
+  bookings     Booking[]
+  planPackages PlanPackage[]
+
+  @@index([isActive, sortOrder])
+  @@map("service_packages")
+}
+
+/// Price uplift per vehicle size class, in fils (added to basePriceFils).
+model ServicePricing {
+  id         String         @id @default(uuid()) @db.Uuid
+  packageId  String         @db.Uuid
+  package    ServicePackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  sizeClass  String         @db.VarChar(16)
+  upliftFils Int            @default(0)
+
+  @@unique([packageId, sizeClass])
+  @@map("service_pricing")
+}
+
+model SubscriptionPlan {
+  id               String           @id @default(uuid()) @db.Uuid
+  tier             SubscriptionTier @unique
+  nameEn           String           @db.VarChar(80)
+  nameAr           String           @db.VarChar(80)
+  monthlyPriceFils Int
+  washesPerMonth   Int              @default(4)
+  /// Bonus: how many slots a customer may reschedule per cycle without penalty.
+  freeReschedules  Int              @default(2)
+  /// How many cycles they may pause consecutively.
+  maxPauseCycles   Int              @default(1)
+  nightIncluded    Boolean          @default(true)
+  isActive         Boolean          @default(true)
+  sortOrder        Int              @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  packages      PlanPackage[]
+  subscriptions Subscription[]
+
+  @@map("subscription_plans")
+}
+
+model PlanPackage {
+  id        String           @id @default(uuid()) @db.Uuid
+  planId    String           @db.Uuid
+  plan      SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  packageId String           @db.Uuid
+  package   ServicePackage   @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, packageId])
+  @@map("plan_packages")
+}
+
+// ─────────────────────────── SUBSCRIPTIONS ──────────────────────────────────
+
+model Subscription {
+  id     String           @id @default(uuid()) @db.Uuid
+  userId String           @db.Uuid
+  user   User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planId String           @db.Uuid
+  plan   SubscriptionPlan @relation(fields: [planId], references: [id])
+
+  vehicleId  String        @db.Uuid
+  vehicle    Vehicle       @relation(fields: [vehicleId], references: [id])
+  locationId String        @db.Uuid
+  location   SavedLocation @relation(fields: [locationId], references: [id])
+
+  status SubscriptionStatus @default(PENDING_PAYMENT)
+
+  /// Preferred recurring slot.
+  preferredDow    Int        @db.SmallInt // 0=Sun … 6=Sat
+  preferredWindow TimeWindow @default(NIGHT)
+
+  currentPeriodStart DateTime
+  currentPeriodEnd   DateTime
+  cancelAtPeriodEnd  Boolean   @default(false)
+  cancelledAt        DateTime?
+  cancellationReason String?   @db.VarChar(255)
+
+  pausedAt        DateTime?
+  pauseResumesAt  DateTime?
+  pauseCyclesUsed Int       @default(0)
+
+  reschedulesUsedThisCycle Int @default(0)
+  washesUsedThisCycle      Int @default(0)
+
+  /// Provider token for recurring charges (never a raw PAN).
+  paymentProvider     PaymentProvider?
+  providerCustomerRef String?          @db.VarChar(120)
+  providerTokenRef    String?          @db.VarChar(120)
+  cardLast4           String?          @db.VarChar(4)
+  cardBrand           String?          @db.VarChar(20)
+
+  priceFilsLocked   Int // price honoured for this subscriber
+  failedChargeCount Int       @default(0)
+  nextBillingAt     DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  slots    SubscriptionSlot[]
+  bookings Booking[]
+  payments Payment[]
+
+  @@index([status, nextBillingAt])
+  @@index([userId, status])
+  @@map("subscriptions")
+}
+
+/// One materialised weekly wash entitlement. Generated a cycle ahead.
+model SubscriptionSlot {
+  id             String       @id @default(uuid()) @db.Uuid
+  subscriptionId String       @db.Uuid
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  /// Planned execution start in UTC (derived from Asia/Amman local rules).
+  scheduledFor DateTime
+  window       TimeWindow
+  status       SlotStatus @default(PLANNED)
+
+  /// Overrides for THIS occurrence only (customer may move one week's wash).
+  overrideLocationId String?   @db.Uuid
+  cycleIndex         Int // 1..washesPerMonth
+  /// Set when scheduledFor - now <= 6h. Editing is refused past this point.
+  lockedAt           DateTime?
+  bookingId          String?   @unique @db.Uuid
+  booking            Booking?  @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([subscriptionId, cycleIndex])
+  @@index([status, scheduledFor])
+  @@map("subscription_slots")
+}
+
+// ───────────────────────────── BOOKINGS ─────────────────────────────────────
+
+model Booking {
+  id        String @id @default(uuid()) @db.Uuid
+  /// Human reference shown in the app & to the cleaner: "BRQ-8F3K2M".
+  reference String @unique @db.VarChar(16)
+
+  customerId String         @db.Uuid
+  customer   User           @relation("CustomerBookings", fields: [customerId], references: [id])
+  vehicleId  String         @db.Uuid
+  vehicle    Vehicle        @relation(fields: [vehicleId], references: [id])
+  locationId String         @db.Uuid
+  location   SavedLocation  @relation(fields: [locationId], references: [id])
+  packageId  String         @db.Uuid
+  package    ServicePackage @relation(fields: [packageId], references: [id])
+
+  zoneId String? @db.Uuid
+  zone   Zone?   @relation(fields: [zoneId], references: [id], onDelete: SetNull)
+
+  kind           BookingKind       @default(ONE_TIME)
+  subscriptionId String?           @db.Uuid
+  subscription   Subscription?     @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  slot           SubscriptionSlot?
+
+  status    BookingStatus @default(DRAFT)
+  window    TimeWindow
+  isInstant Boolean       @default(false)
+  /// Start of the promised execution window (UTC).
+  scheduledStart DateTime
+  scheduledEnd   DateTime
+
+  // ── Site utility answers captured at checkout ──
+  siteWaterAvailable  Boolean?
+  sitePowerAvailable  Boolean?
+  /// Discount granted because the customer supplies water/power.
+  utilityDiscountFils Int      @default(0)
+
+  // ── Snapshotted address/vehicle so history survives edits & deletes ──
+  snapshotPlate        String  @db.VarChar(20)
+  snapshotCarLabel     String  @db.VarChar(120) // "White Toyota Camry 2021"
+  snapshotParkingFloor String? @db.VarChar(24)
+  snapshotParkingSpot  String? @db.VarChar(24)
+  snapshotLat          Decimal @db.Decimal(10, 7)
+  snapshotLng          Decimal @db.Decimal(10, 7)
+
+  // ── Money (fils) ──
+  basePriceFils       Int
+  sizeUpliftFils      Int        @default(0)
+  zoneSurchargeFils   Int        @default(0)
+  nightSurchargeFils  Int        @default(0)
+  discountFils        Int        @default(0)
+  promoCodeId         String?    @db.Uuid
+  promoCode           PromoCode? @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
+  taxFils             Int        @default(0) // Jordan GST 16% where applicable
+  totalFils           Int
+  cancellationFeeFils Int        @default(0)
+
+  // ── Assignment ──
+  cleanerId     String?         @db.Uuid
+  cleaner       CleanerProfile? @relation(fields: [cleanerId], references: [id], onDelete: SetNull)
+  vanId         String?         @db.Uuid
+  van           Van?            @relation(fields: [vanId], references: [id], onDelete: SetNull)
+  nightRouteId  String?         @db.Uuid
+  nightRoute    NightRoute?     @relation(fields: [nightRouteId], references: [id], onDelete: SetNull)
+  routeSequence Int?
+
+  assignedAt  DateTime?
+  enRouteAt   DateTime?
+  arrivedAt   DateTime?
+  startedAt   DateTime?
+  completedAt DateTime?
+  etaMinutes  Int?
+
+  cancelledAt   DateTime?
+  cancelledBy   CancellationActor?
+  cancelReason  String?            @db.VarChar(255)
+  failureReason String?            @db.VarChar(255)
+
+  customerNote String? @db.VarChar(500)
+  cleanerNote  String? @db.VarChar(500)
+  /// Cleaner must tick this before COMPLETED is allowed.
+  areaLeftDry  Boolean @default(false)
+
+  /// Public tracking token (unguessable) for the share-a-link feature.
+  trackingToken String @unique @default(uuid()) @db.Uuid
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  proofs   BookingProof[]
+  events   BookingEvent[]
+  offers   DispatchOffer[]
+  payments Payment[]
+  review   Review?
+
+  @@index([customerId, createdAt])
+  @@index([status, scheduledStart])
+  @@index([zoneId, window, scheduledStart])
+  @@index([cleanerId, status])
+  @@index([nightRouteId, routeSequence])
+  @@map("bookings")
+}
+
+model BookingProof {
+  id        String    @id @default(uuid()) @db.Uuid
+  bookingId String    @db.Uuid
+  booking   Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  kind      ProofKind
+  /// Object-storage key. Served only via short-lived signed URLs.
+  objectKey   String @db.VarChar(255)
+  contentType String @db.VarChar(60)
+  sizeBytes   Int
+  /// SHA-256 of the uploaded bytes — tamper evidence.
+  checksum    String @db.VarChar(64)
+  /// EXIF-stripped copy is what we store; original geo is captured here instead.
+  capturedLat  Decimal?  @db.Decimal(10, 7)
+  capturedLng  Decimal?  @db.Decimal(10, 7)
+  capturedAt   DateTime?
+  uploadedById String?   @db.Uuid
+  createdAt    DateTime  @default(now())
+
+  @@index([bookingId, kind])
+  @@map("booking_proofs")
+}
+
+/// Append-only state machine trail. Never updated, never deleted.
+model BookingEvent {
+  id         String         @id @default(uuid()) @db.Uuid
+  bookingId  String         @db.Uuid
+  booking    Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  fromStatus BookingStatus?
+  toStatus   BookingStatus
+  actorId    String?        @db.Uuid
+  actorRole  UserRole?
+  reason     String?        @db.VarChar(255)
+  metadata   Json?
+  lat        Decimal?       @db.Decimal(10, 7)
+  lng        Decimal?       @db.Decimal(10, 7)
+  createdAt  DateTime       @default(now())
+
+  @@index([bookingId, createdAt])
+  @@map("booking_events")
+}
+
+// ───────────────────────────── DISPATCH ─────────────────────────────────────
+
+/// A batched night run: one van, one zone, N bookings, optimised order.
+model NightRoute {
+  id        String          @id @default(uuid()) @db.Uuid
+  code      String          @unique @db.VarChar(20) // "NR-20260315-VAN01"
+  vanId     String          @db.Uuid
+  van       Van             @relation(fields: [vanId], references: [id])
+  cleanerId String?         @db.Uuid
+  cleaner   CleanerProfile? @relation(fields: [cleanerId], references: [id], onDelete: SetNull)
+
+  /// Local service date (Asia/Amman) the night belongs to.
+  serviceDate DateTime @db.Date
+  windowStart DateTime
+  windowEnd   DateTime
+
+  plannedStops   Int       @default(0)
+  completedStops Int       @default(0)
+  totalWaterL    Int       @default(0)
+  /// Encoded polyline from the Routes API.
+  polyline       String?   @db.Text
+  optimisedAt    DateTime?
+  startedAt      DateTime?
+  finishedAt     DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bookings Booking[]
+
+  @@index([serviceDate, vanId])
+  @@map("night_routes")
+}
+
+/// An offer pushed to a specific cleaner; expires if not accepted.
+model DispatchOffer {
+  id        String         @id @default(uuid()) @db.Uuid
+  bookingId String         @db.Uuid
+  booking   Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  cleanerId String         @db.Uuid
+  cleaner   CleanerProfile @relation(fields: [cleanerId], references: [id], onDelete: Cascade)
+
+  round         Int       @default(1)
+  scoreBps      Int       @default(0) // ranking score, higher = better fit
+  distanceM     Int?
+  offeredAt     DateTime  @default(now())
+  expiresAt     DateTime
+  acceptedAt    DateTime?
+  declinedAt    DateTime?
+  declineReason String?   @db.VarChar(120)
+
+  @@unique([bookingId, cleanerId, round])
+  @@index([cleanerId, acceptedAt])
+  @@index([expiresAt])
+  @@map("dispatch_offers")
+}
+
+// ──────────────────────────── MONEY / PAYMENTS ──────────────────────────────
+
+model Wallet {
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @unique @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Denormalised running balance in fils; must equal SUM(ledger). Reconciled nightly.
+  balanceFils Int      @default(0)
+  currency    String   @default("JOD") @db.VarChar(3)
+  isFrozen    Boolean  @default(false)
+  version     Int      @default(0) // optimistic locking
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  entries WalletLedger[]
+
+  @@map("wallets")
+}
+
+/// Append-only double-entry ledger. The wallet balance is derived from this.
+model WalletLedger {
+  id               String          @id @default(uuid()) @db.Uuid
+  walletId         String          @db.Uuid
+  wallet           Wallet          @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  direction        LedgerDirection
+  reason           LedgerReason
+  amountFils       Int
+  balanceAfterFils Int
+  bookingId        String?         @db.Uuid
+  paymentId        String?         @db.Uuid
+  /// Guarantees a retried request can never double-credit.
+  idempotencyKey   String          @unique @db.VarChar(80)
+  description      String?         @db.VarChar(255)
+  createdAt        DateTime        @default(now())
+
+  @@index([walletId, createdAt])
+  @@map("wallet_ledger")
+}
+
+model Payment {
+  id             String        @id @default(uuid()) @db.Uuid
+  userId         String        @db.Uuid
+  user           User          @relation(fields: [userId], references: [id])
+  bookingId      String?       @db.Uuid
+  booking        Booking?      @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  subscriptionId String?       @db.Uuid
+  subscription   Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+
+  provider     PaymentProvider
+  status       PaymentStatus   @default(INITIATED)
+  amountFils   Int
+  refundedFils Int             @default(0)
+  currency     String          @default("JOD") @db.VarChar(3)
+
+  /// Gateway identifiers — never store PAN/CVV. PCI-DSS SAQ-A scope only.
+  providerRef     String? @db.VarChar(120)
+  providerOrderId String? @db.VarChar(120)
+  cardLast4       String? @db.VarChar(4)
+  cardBrand       String? @db.VarChar(20)
+  is3dsVerified   Boolean @default(false)
+
+  /// Client-supplied; makes checkout retries safe.
+  idempotencyKey String  @unique @db.VarChar(80)
+  failureCode    String? @db.VarChar(60)
+  failureMessage String? @db.VarChar(255)
+  /// Raw webhook payloads for dispute evidence (PII-scrubbed).
+  rawEvents      Json?
+
+  authorizedAt DateTime?
+  capturedAt   DateTime?
+  refundedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status, provider])
+  @@index([providerRef])
+  @@map("payments")
+}
+
+/// Guarantees each gateway webhook is processed exactly once.
+model WebhookEvent {
+  id          String          @id @default(uuid()) @db.Uuid
+  provider    PaymentProvider
+  externalId  String          @db.VarChar(160)
+  signature   String?         @db.VarChar(512)
+  payload     Json
+  processedAt DateTime?
+  error       String?         @db.Text
+  receivedAt  DateTime        @default(now())
+
+  @@unique([provider, externalId])
+  @@index([processedAt])
+  @@map("webhook_events")
+}
+
+model PromoCode {
+  id            String @id @default(uuid()) @db.Uuid
+  code          String @unique @db.VarChar(24)
+  /// PERCENT | FIXED_FILS | FREE_WASH
+  discountType  String @db.VarChar(16)
+  discountValue Int // percent (0-100) or fils
+
+  maxDiscountFils Int?
+  minOrderFils    Int  @default(0)
+
+  validFrom       DateTime
+  validUntil      DateTime
+  maxRedemptions  Int?
+  redemptionCount Int         @default(0)
+  maxPerUser      Int         @default(1)
+  firstOrderOnly  Boolean     @default(false)
+  /// Restrict to specific windows, e.g. NIGHT-only launch promo.
+  windowLimit     TimeWindow?
+  isActive        Boolean     @default(true)
+
+  createdAt DateTime  @default(now())
+  bookings  Booking[]
+
+  @@index([isActive, validUntil])
+  @@map("promo_codes")
+}
+
+// ───────────────────────── FEEDBACK & COMMS ─────────────────────────────────
+
+model Review {
+  id        String   @id @default(uuid()) @db.Uuid
+  bookingId String   @unique @db.Uuid
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  authorId  String   @db.Uuid
+  author    User     @relation("ReviewAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  rating    Int      @db.SmallInt // 1..5
+  comment   String?  @db.VarChar(600)
+  tags      String[] // ["punctual","spotless","left_water"]
+  isHidden  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([rating, createdAt])
+  @@map("reviews")
+}
+
+model NotificationLog {
+  id          String              @id @default(uuid()) @db.Uuid
+  userId      String              @db.Uuid
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel     NotificationChannel
+  templateKey String              @db.VarChar(60)
+  titleAr     String?             @db.VarChar(160)
+  titleEn     String?             @db.VarChar(160)
+  bodyAr      String?             @db.VarChar(500)
+  bodyEn      String?             @db.VarChar(500)
+  data        Json?
+  bookingId   String?             @db.Uuid
+  sentAt      DateTime?
+  readAt      DateTime?
+  error       String?             @db.VarChar(255)
+  createdAt   DateTime            @default(now())
+
+  @@index([userId, readAt])
+  @@map("notification_logs")
+}
+
+/// Tamper-evident admin action trail (who changed what, from where).
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String   @db.VarChar(60) // booking.force_complete, user.suspend…
+  entityType String   @db.VarChar(40)
+  entityId   String?  @db.VarChar(64)
+  before     Json?
+  after      Json?
+  ipHash     String?  @db.VarChar(64)
+  userAgent  String?  @db.VarChar(255)
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+  @@map("audit_logs")
+}
+
+/// Runtime-tunable business rules — no redeploy to change the 6h freeze window.
+model AppSetting {
+  key         String   @id @db.VarChar(60)
+  value       Json
+  description String?  @db.VarChar(255)
+  updatedById String?  @db.Uuid
+  updatedAt   DateTime @updatedAt
+
+  @@map("app_settings")
+}

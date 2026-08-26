@@ -1,0 +1,11 @@
+# Copy to android/key.properties and fill in. NEVER commit the real file or
+# the .jks keystore — losing or leaking the upload key means you can no longer
+# publish updates to the same Play listing.
+#
+# Generate the keystore once:
+#   keytool -genkey -v -keystore bariq-upload.jks -keyalg RSA -keysize 2048 \
+#           -validity 10000 -alias bariq
+storePassword=
+keyPassword=
+keyAlias=bariq
+storeFile=../bariq-upload.jks

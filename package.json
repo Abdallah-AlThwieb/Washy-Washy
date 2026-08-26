@@ -1,0 +1,17 @@
+{
+  "name": "bariq",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Bariq — mobile car wash platform for Jordan",
+  "workspaces": ["apps/api", "apps/admin", "packages/shared"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev:infra": "docker compose up -d postgres redis minio",
+    "dev:api": "npm run start:dev -w @bariq/api",
+    "dev:admin": "npm run dev -w @bariq/admin",
+    "db:migrate": "npm run prisma:migrate -w @bariq/api",
+    "db:seed": "npm run prisma:seed -w @bariq/api",
+    "build": "npm run build -w @bariq/shared && npm run build -w @bariq/api && npm run build -w @bariq/admin",
+    "test": "npm run test -w @bariq/api"
+  }
+}
