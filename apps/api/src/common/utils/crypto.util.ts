@@ -56,7 +56,7 @@ const REF_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 export function generateBookingReference(): string {
   let body = '';
   for (let i = 0; i < 6; i++) body += REF_ALPHABET[randomInt(0, REF_ALPHABET.length)];
-  return `BRQ-${body}`;
+  return `WSH-${body}`;
 }
 
 export function generateReferralCode(): string {

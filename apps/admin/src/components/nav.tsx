@@ -30,7 +30,7 @@ export function Nav() {
   return (
     <nav className="border-b border-white/10 bg-surface-raised">
       <div className="mx-auto flex max-w-[1600px] items-center gap-6 px-6 py-3">
-        <span className="text-lg font-bold text-brand">Bariq</span>
+        <span className="text-lg font-bold text-brand">Washy Washy</span>
         <span className="text-xs uppercase tracking-widest text-white/35">Operations</span>
 
         <div className="ml-6 flex gap-1">

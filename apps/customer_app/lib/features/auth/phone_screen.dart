@@ -132,7 +132,7 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
                 decoration: InputDecoration(
                   hintText: s.phoneHint,
                   errorText: _error,
-                  // The country code is fixed: Bariq operates in Jordan only,
+                  // The country code is fixed: Washy Washy operates in Jordan only,
                   // so a country picker would be three taps of pure friction.
                   prefixIcon: Padding(
                     padding: const EdgeInsetsDirectional.only(start: 18, end: 8),

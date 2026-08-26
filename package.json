@@ -1,17 +1,19 @@
 {
-  "name": "bariq",
+  "name": "washy",
   "private": true,
   "version": "1.0.0",
-  "description": "Bariq — mobile car wash platform for Jordan",
-  "workspaces": ["apps/api", "apps/admin", "packages/shared"],
+  "description": "Washy Washy — mobile car wash platform for Jordan",
+  "workspaces": ["apps/api", "apps/admin"],
   "engines": { "node": ">=20" },
   "scripts": {
     "dev:infra": "docker compose up -d postgres redis minio",
-    "dev:api": "npm run start:dev -w @bariq/api",
-    "dev:admin": "npm run dev -w @bariq/admin",
-    "db:migrate": "npm run prisma:migrate -w @bariq/api",
-    "db:seed": "npm run prisma:seed -w @bariq/api",
-    "build": "npm run build -w @bariq/shared && npm run build -w @bariq/api && npm run build -w @bariq/admin",
-    "test": "npm run test -w @bariq/api"
+    "dev:api": "npm run start:dev -w @washy/api",
+    "dev:admin": "npm run dev -w @washy/admin",
+    "db:migrate": "npm run prisma:migrate -w @washy/api",
+    "db:seed": "npm run prisma:seed -w @washy/api",
+    "lint": "npm run lint -w @washy/api && npm run lint -w @washy/admin",
+    "typecheck": "npm run typecheck -w @washy/api && npm run typecheck -w @washy/admin",
+    "build": "npm run build -w @washy/api && npm run build -w @washy/admin",
+    "test": "npm run test -w @washy/api"
   }
 }

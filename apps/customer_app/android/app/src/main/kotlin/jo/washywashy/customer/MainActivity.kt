@@ -1,4 +1,4 @@
-package jo.bariq.bariq_cleaner
+package jo.washywashy.customer
 
 import io.flutter.embedding.android.FlutterActivity
 

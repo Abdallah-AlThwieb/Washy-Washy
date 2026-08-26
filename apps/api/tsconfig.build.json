@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // Pin the root so the emit is dist/main.js. Without it, tsc infers the
+    // common root across every included file — and because tsconfig.json also
+    // covers prisma/seed.ts for typechecking, that root becomes the package
+    // directory and everything lands under dist/src/ instead.
+    "rootDir": "src",
+    "declaration": false,
+    "sourceMap": false,
+    "incremental": false
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", "test", "prisma", "**/*.spec.ts"]
+}

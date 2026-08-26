@@ -18,7 +18,7 @@ class S {
   String _(String ar, String en) => isArabic ? ar : en;
 
   // ── Onboarding & auth ────────────────────────────────────────────────────
-  String get appName => _('بريق', 'Bariq');
+  String get appName => _('Washy Washy', 'Washy Washy');
   String get tagline => _('غسيل سيارتك حيث ما كانت', 'A car wash that comes to your parking spot');
   String get nightPitch => _(
         'نغسل سيارتك ليلاً بين ١٢ و ٦ صباحاً — تصحى وهي نظيفة',

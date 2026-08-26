@@ -1,5 +1,5 @@
 -- ============================================================================
--- Bariq — spatial indexes and geo triggers
+-- Washy Washy — spatial indexes and geo triggers
 --
 -- Runs AFTER the Prisma-generated tables exist. Everything here is idempotent
 -- so a re-run during a rollback/replay is safe.
@@ -10,17 +10,17 @@
 DROP TRIGGER IF EXISTS trg_saved_locations_geo ON saved_locations;
 CREATE TRIGGER trg_saved_locations_geo
   BEFORE INSERT OR UPDATE OF lat, lng ON saved_locations
-  FOR EACH ROW EXECUTE FUNCTION bariq_sync_geo();
+  FOR EACH ROW EXECUTE FUNCTION washy_sync_geo();
 
 DROP TRIGGER IF EXISTS trg_cleaner_profiles_geo ON cleaner_profiles;
 CREATE TRIGGER trg_cleaner_profiles_geo
   BEFORE INSERT OR UPDATE OF last_lat, last_lng ON cleaner_profiles
-  FOR EACH ROW EXECUTE FUNCTION bariq_sync_last_geo();
+  FOR EACH ROW EXECUTE FUNCTION washy_sync_last_geo();
 
 DROP TRIGGER IF EXISTS trg_vans_geo ON vans;
 CREATE TRIGGER trg_vans_geo
   BEFORE INSERT OR UPDATE OF last_lat, last_lng ON vans
-  FOR EACH ROW EXECUTE FUNCTION bariq_sync_last_geo();
+  FOR EACH ROW EXECUTE FUNCTION washy_sync_last_geo();
 
 -- ── Spatial indexes ─────────────────────────────────────────────────────────
 -- GiST is what makes ST_DWithin and ST_Contains sub-millisecond instead of a
@@ -44,7 +44,7 @@ CREATE INDEX IF NOT EXISTS idx_bookings_dispatchable
 
 CREATE INDEX IF NOT EXISTS idx_bookings_night_unrouted
   ON bookings (zone_id, scheduled_start)
-  WHERE window = 'NIGHT' AND status = 'SCHEDULED' AND night_route_id IS NULL;
+  WHERE time_window = 'NIGHT' AND status = 'SCHEDULED' AND night_route_id IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_offers_open
   ON dispatch_offers (expires_at)

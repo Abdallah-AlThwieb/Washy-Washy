@@ -4,8 +4,8 @@
 
 ```
                         ┌──────────────────────┐
-   api.bariq.jo ───────▶│  Cloud Run           │
-                        │  bariq-api           │  min 1, max 20
+   api.washywashy.jo ───────▶│  Cloud Run           │
+                        │  washy-api           │  min 1, max 20
                         │  1 vCPU / 1 GiB      │  concurrency 80
                         └────┬──────────┬──────┘
                              │          │
@@ -17,11 +17,11 @@
               └─────────────────┘
                              │
               ┌──────────────▼──────────────────────────┐
-              │  Cloud Storage — bariq-proofs           │
+              │  Cloud Storage — washy-proofs           │
               │  private, uniform access, 2y lifecycle  │
               └─────────────────────────────────────────┘
 
-  admin.bariq.jo ─────▶ Cloud Run (bariq-admin) or Vercel
+  admin.washywashy.jo ─────▶ Cloud Run (washy-admin) or Vercel
 ```
 
 **Region: `europe-west1` (Belgium).** Roughly 60–80 ms RTT to Amman, which is
@@ -39,7 +39,7 @@ instance is about US$12/month and worth it.
 ## One-time infrastructure setup
 
 ```bash
-export PROJECT=bariq-production
+export PROJECT=washywashy-production
 export REGION=europe-west1
 
 gcloud config set project "$PROJECT"
@@ -53,7 +53,7 @@ gcloud services enable \
 ### Database
 
 ```bash
-gcloud sql instances create bariq-db \
+gcloud sql instances create washy-db \
   --database-version=POSTGRES_16 \
   --tier=db-g1-small \
   --region="$REGION" \
@@ -62,8 +62,8 @@ gcloud sql instances create bariq-db \
   --enable-point-in-time-recovery \
   --retained-backups-count=14
 
-gcloud sql databases create bariq --instance=bariq-db
-gcloud sql users create bariq --instance=bariq-db --password="$(openssl rand -base64 24)"
+gcloud sql databases create washy --instance=washy-db
+gcloud sql users create washy --instance=washy-db --password="$(openssl rand -base64 24)"
 ```
 
 Then, connected as a superuser, once:
@@ -85,7 +85,7 @@ BullMQ requires `noeviction`. If Redis silently evicts a queued job, a night
 route quietly never gets built:
 
 ```bash
-gcloud redis instances create bariq-redis \
+gcloud redis instances create washy-redis \
   --size=1 --region="$REGION" \
   --redis-version=redis_7_0 \
   --redis-config maxmemory-policy=noeviction
@@ -94,17 +94,17 @@ gcloud redis instances create bariq-redis \
 Cloud Run reaches Memorystore over a Serverless VPC connector:
 
 ```bash
-gcloud compute networks vpc-access connectors create bariq-connector \
+gcloud compute networks vpc-access connectors create washy-connector \
   --region="$REGION" --range=10.8.0.0/28
 ```
 
 ### Storage
 
 ```bash
-gsutil mb -l "$REGION" gs://bariq-proofs
-gsutil uniformbucketlevelaccess set on gs://bariq-proofs
-gsutil iam ch -d allUsers gs://bariq-proofs        # explicitly not public
-gsutil lifecycle set infra/gcs-lifecycle.json gs://bariq-proofs
+gsutil mb -l "$REGION" gs://washy-proofs
+gsutil uniformbucketlevelaccess set on gs://washy-proofs
+gsutil iam ch -d allUsers gs://washy-proofs        # explicitly not public
+gsutil lifecycle set infra/gcs-lifecycle.json gs://washy-proofs
 ```
 
 Proof photos are retained **2 years** — long enough to cover any realistic
@@ -117,23 +117,23 @@ homes indefinitely.
 for name in database-url redis-url jwt-access jwt-refresh field-key \
             hash-pepper hyperpay-entity hyperpay-token hyperpay-webhook \
             sms-key firebase-sa maps-server-key; do
-  gcloud secrets create "bariq-$name" --replication-policy=automatic
+  gcloud secrets create "washy-$name" --replication-policy=automatic
 done
 
 printf '%s' "$(openssl rand -hex 32)" | \
-  gcloud secrets versions add bariq-field-key --data-file=-
+  gcloud secrets versions add washy-field-key --data-file=-
 ```
 
 ### Service account — least privilege
 
 ```bash
-gcloud iam service-accounts create bariq-api
+gcloud iam service-accounts create washy-api
 
 for role in roles/cloudsql.client \
             roles/secretmanager.secretAccessor \
             roles/storage.objectAdmin; do
   gcloud projects add-iam-policy-binding "$PROJECT" \
-    --member="serviceAccount:bariq-api@$PROJECT.iam.gserviceaccount.com" \
+    --member="serviceAccount:washy-api@$PROJECT.iam.gserviceaccount.com" \
     --role="$role"
 done
 ```
@@ -165,8 +165,8 @@ keeps serving.
 ### Rollback
 
 ```bash
-gcloud run services update-traffic bariq-api --region=europe-west1 \
-  --to-revisions=bariq-api-00042-abc=100
+gcloud run services update-traffic washy-api --region=europe-west1 \
+  --to-revisions=washy-api-00042-abc=100
 ```
 
 Instant, because the old revision was never torn down. **Note that this does not
@@ -196,16 +196,19 @@ very different remedies and conflating them turns a blip into an outage.
 The cron jobs are **in-process** (`@nestjs/schedule`) and each takes a Redis
 lock, so a scale-out to N instances still runs each job exactly once.
 
-| Job | UTC | Amman | Purpose |
+| Job | Schedule | Zone | Purpose |
 |---|---|---|---|
-| `build-night-routes` | 18:00 | 21:00 | Plan tomorrow's night runs |
-| `close-night-routes` | 04:00 | 07:00 | Close out, flag stragglers, restock |
-| `renew-subscriptions` | 02:00 | 05:00 | Monthly charges, in quiet hours |
-| `dun-past-due` | hourly | | Retry failed charges |
-| `hydrate-slots` | hourly | | Materialise slots into bookings |
-| `lock-frozen-slots` | */10 min | | Lock slots entering the 6 h window |
-| `scan-due-bookings` | */2 min | | Push due day jobs into dispatch |
-| `expire-stale-bookings` | */15 min | | Expire + refund undispatched jobs |
+| `build-night-routes` | 21:00 | Asia/Amman | Plan tonight's runs |
+| `close-night-routes` | 07:00 | Asia/Amman | Close out, flag stragglers, restock |
+| `renew-subscriptions` | 02:00 | UTC (05:00 Amman) | Monthly charges, in quiet hours |
+| `dun-past-due` | :30 hourly | — | Retry failed charges |
+| `hydrate-slots` | :15 hourly | — | Materialise slots into bookings |
+| `lock-frozen-slots` | */10 min | — | Lock slots entering the 6 h window |
+
+> The two night jobs pass `timeZone: 'Asia/Amman'` rather than a
+> pre-converted UTC hour. Jordan is UTC+3 with no DST *today*, but it has
+> changed that policy twice since 2012 and a hard-coded offset is precisely
+> what nobody remembers to revisit.
 
 > **`min-instances: 1` is load-bearing here.** If Cloud Run scales to zero,
 > in-process crons do not fire. If you ever set it to 0 to save money, move
@@ -218,7 +221,7 @@ lock, so a scale-out to N instances still runs each job exactly once.
 ```bash
 flutter build appbundle --release \
   --build-number=$BUILD \
-  --dart-define=API_BASE_URL=https://api.bariq.jo \
+  --dart-define=API_BASE_URL=https://api.washywashy.jo \
   --dart-define=ENV=production \
   -Pmaps.key="$MAPS_API_KEY_ANDROID"
 ```
@@ -231,7 +234,7 @@ flutter build appbundle --release \
 The **Cleaner app** requests `ACCESS_BACKGROUND_LOCATION`, which triggers a
 mandatory review. Submit wording along these lines:
 
-> Bariq Cleaner is an internal tool for employed car-wash technicians,
+> Washy Washy Cleaner is an internal tool for employed car-wash technicians,
 > distributed only to staff through a closed testing track. Background location
 > is required so that the customer's live tracking of their booking continues
 > to update while the technician is driving between stops with the screen off,

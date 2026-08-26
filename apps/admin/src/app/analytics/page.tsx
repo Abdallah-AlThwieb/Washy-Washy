@@ -22,7 +22,7 @@ import { api, formatFils, type Overview, type ProofCompliance } from '@/lib/api'
  *
  * The headline metric is deliberately **night share** rather than revenue.
  * Revenue tells you the business is working; night share tells you whether the
- * thing that differentiates it is working. If night share collapses, Bariq is
+ * thing that differentiates it is working. If night share collapses, Washy Washy is
  * just another car wash that comes to you.
  */
 export default function AnalyticsPage() {

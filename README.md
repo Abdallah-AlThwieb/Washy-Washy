@@ -1,4 +1,4 @@
-# Bariq — بريق
+# Washy Washy
 
 **Mobile car wash for Jordan.** We come to where the car is already parked and
 wash it there — including overnight, between midnight and 6 AM, while the owner
@@ -19,20 +19,30 @@ infra/                                             Terraform, GCS lifecycle
 ## Run it locally
 
 ```bash
+npm install
 docker compose up -d postgres redis minio
-cd apps/api && cp .env.example .env && npm install
+cd apps/api && cp .env.example .env
 npm run prisma:generate && npm run prisma:migrate && npm run prisma:seed
 npm run start:dev
 ```
 
-API on `:8080`, Swagger at `/docs`, admin login `admin@bariq.jo` /
-`ChangeMe!Bariq2026`.
+Then `curl localhost:8080/health/ready` — `postgres`, `postgis` and `redis`
+should all report green. Swagger is at `/docs`; the seeded dashboard login is
+`admin@washywashy.jo` / `ChangeMe!Washy2026`.
+
+**Ports.** Compose publishes Postgres on **5433** and Redis on **6380**, not
+their defaults — a locally-installed Postgres holds 5432 on most machines and
+silently wins the bind, which sends `DATABASE_URL` to the wrong server with a
+confusing auth error. Override with `POSTGRES_HOST_PORT` / `REDIS_HOST_PORT`.
+The API itself defaults to 8080; if something else already has it (Adobe ships
+a service that does), set `PORT` in `.env`.
 
 `OTP_DEV_BYPASS_CODE=123456` in `.env` makes every OTP that code, so you never
-need an SMS gateway to develop against.
+need an SMS gateway to develop against. Staff accounts are exempt — they must
+go through `POST /auth/staff/login` with a password.
 
 ```bash
-cd apps/admin && npm install && npm run dev          # :3000
+cd apps/admin && npm run dev                         # :3000
 cd apps/customer_app && flutter run                  # emulator hits 10.0.2.2:8080
 ```
 
@@ -91,24 +101,26 @@ packing, in the cleaner's home screen and on the dispatcher's fleet panel.
 
 | | |
 |---|---|
-| API typecheck (`tsc --noEmit`) | ✅ 0 errors |
-| API production build (`nest build`) | ✅ |
-| Customer app (`flutter analyze`) | ✅ 0 issues · tests pass |
-| Cleaner app (`flutter analyze`) | ✅ 0 issues · tests pass |
-| Admin (`tsc --noEmit`, `next build`) | ✅ 0 errors · builds |
-| **Live database run** | ⚠️ **not verified** |
+| API typecheck (`tsc --noEmit`) | 0 errors |
+| API lint (`eslint --max-warnings 0`) | clean |
+| API unit tests | 37 passing |
+| API production build (`nest build`) | builds |
+| Migrations against a real PostGIS 16 | 3 applied |
+| Seed | 12 zones, 4 packages, 3 vans, staff + cleaners |
+| Customer app (`flutter analyze`) | 0 issues, tests pass |
+| Cleaner app (`flutter analyze`) | 0 issues, tests pass |
+| Admin (`tsc`, `eslint`, `next build`) | clean, 5 routes |
+| `GET /health/ready` | postgres, postgis, redis all green |
 
-Docker would not start in the environment this was built in, so the migrations
-were never applied to a running Postgres, the seed never executed, and the API
-never served a real request. The code compiles and builds; it has not been
-exercised end to end. Run this first:
+Exercised end to end against a live stack: phone/OTP login, catalog, zone
+containment (`ST_Contains`), saved location with the geo trigger firing,
+vehicle creation, slot availability across all four windows, priced quotes for
+day and night, booking creation, cleaner shift start, staff password login and
+the admin analytics queries.
 
-```bash
-docker compose up -d postgres redis && cd apps/api && npm run prisma:migrate && npm run prisma:seed && npm run start:dev
-```
-
-Then `curl localhost:8080/health/ready` — it should report `postgres`, `postgis`
-and `redis` all green.
+**Not yet exercised:** a real card payment (needs HyperPay credentials), the
+21:00 night-route build against a realistic job volume, push delivery (needs a
+Firebase service account), and either mobile app on a physical device.
 
 ---
 
@@ -140,11 +152,13 @@ lives in exactly one place per adapter.
 ## Immediate next steps
 
 1. Read [`docs/08-api-keys-and-accounts.md`](docs/08-api-keys-and-accounts.md)
-   and start the **HyperPay application today** — 2–4 weeks of bank underwriting
-   is the critical path for everything else.
-2. Run the stack locally and confirm the database layer (above).
-3. Redraw the zone polygons properly in the admin dashboard. The seeded ones are
+   and start the **payment-gateway application today** — 2-4 weeks of bank
+   underwriting is the critical path for everything else. HyperPay is what the
+   code targets; any CBJ-licensed acquirer drops into the same adapter.
+2. Redraw the zone polygons properly in the admin dashboard. The seeded ones are
    bounding boxes around real Amman districts — fine to develop against, but a
    box around Abdoun includes streets you may not want to serve.
-4. Validate the pricing. 5–17 JOD per wash and 24/58 JOD monthly plans are my
+3. Validate the pricing. 5-17 JOD per wash and 24/58 JOD monthly plans are my
    estimate of the market, not researched fact.
+4. Change the seeded staff password before anyone else can reach the dashboard,
+   and turn on TOTP for it.

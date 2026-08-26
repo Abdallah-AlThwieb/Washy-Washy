@@ -48,7 +48,7 @@ export class HyperPayProvider implements IPaymentProvider {
       currency: request.currency,
       paymentType: 'DB', // debit (immediate capture)
       merchantTransactionId: request.referenceId,
-      'customer.email': request.customer.email ?? `${request.customer.id}@customers.bariq.jo`,
+      'customer.email': request.customer.email ?? `${request.customer.id}@customers.washywashy.jo`,
       'customer.phone': request.customer.phone,
       'billing.country': 'JO',
       descriptor: this.truncate(request.description, 60),

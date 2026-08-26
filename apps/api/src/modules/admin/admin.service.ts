@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { BookingStatus, Prisma, UserRole } from '@prisma/client';
+import { BookingStatus, Prisma, TimeWindow, UserRole } from '@prisma/client';
 import { subDays } from 'date-fns';
 
 import { PrismaService } from '../../infra/prisma/prisma.service';
@@ -283,7 +283,7 @@ export class AdminService {
     });
   }
 
-  async setZoneCapacity(zoneId: string, dayOfWeek: number, window: any, maxJobs: number) {
+  async setZoneCapacity(zoneId: string, dayOfWeek: number, window: TimeWindow, maxJobs: number) {
     return this.prisma.zoneCapacity.upsert({
       where: { zoneId_dayOfWeek_window: { zoneId, dayOfWeek, window } },
       create: { zoneId, dayOfWeek, window, maxJobs },

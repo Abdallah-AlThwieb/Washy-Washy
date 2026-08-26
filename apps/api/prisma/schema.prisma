@@ -1,5 +1,5 @@
 // ============================================================================
-// Bariq — Mobile Car Wash Platform (Jordan)
+// Washy Washy — Mobile Car Wash Platform (Jordan)
 // PostgreSQL 16 + PostGIS.  All monetary values are INTEGER FILS (1 JOD = 1000).
 // ============================================================================
 
@@ -117,7 +117,7 @@ enum PaymentProvider {
   ZAIN_CASH // mobile wallet
   ORANGE_MONEY // mobile wallet
   CLIQ // instant bank transfer (JoPACC)
-  WALLET // internal Bariq wallet balance
+  WALLET // internal Washy Washy wallet balance
   CASH // cash on delivery
   STRIPE_SANDBOX // test-only; NOT available for live JOD settlement
 }
@@ -171,30 +171,30 @@ model User {
   id              String     @id @default(uuid()) @db.Uuid
   /// E.164, e.g. +9627XXXXXXXX. Unique login identity.
   phone           String     @unique @db.VarChar(20)
-  phoneVerifiedAt DateTime?
+  phoneVerifiedAt DateTime?  @map("phone_verified_at")
   email           String?    @unique @db.VarChar(160)
-  fullName        String?    @db.VarChar(120)
+  fullName        String?    @map("full_name") @db.VarChar(120)
   role            UserRole   @default(CUSTOMER)
   status          UserStatus @default(PENDING_VERIFICATION)
   locale          Locale     @default(ar)
-  avatarKey       String?    @db.VarChar(255)
+  avatarKey       String?    @map("avatar_key") @db.VarChar(255)
 
   /// Argon2id hash — only ever set for ADMIN/DISPATCHER web logins.
-  passwordHash  String?  @db.VarChar(255)
-  totpSecretEnc String?  @db.VarChar(255) // AES-GCM encrypted, admins only
-  mfaEnabled    Boolean  @default(false)
+  passwordHash  String? @map("password_hash") @db.VarChar(255)
+  totpSecretEnc String? @map("totp_secret_enc") @db.VarChar(255) // AES-GCM encrypted, admins only
+  mfaEnabled    Boolean @default(false) @map("mfa_enabled")
 
-  referralCode String? @unique @db.VarChar(12)
-  referredById String? @db.Uuid
+  referralCode String? @unique @map("referral_code") @db.VarChar(12)
+  referredById String? @map("referred_by_id") @db.Uuid
   referredBy   User?   @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
   referrals    User[]  @relation("Referrals")
 
-  marketingOptIn Boolean   @default(false)
+  marketingOptIn Boolean   @default(false) @map("marketing_opt_in")
   /// Soft delete for PDPL "right to erasure" — PII scrubbed, financial rows retained.
-  deletedAt      DateTime?
+  deletedAt      DateTime? @map("deleted_at")
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   vehicles       Vehicle[]
   locations      SavedLocation[]
@@ -217,19 +217,19 @@ model User {
 /// Refresh-token family. Rotation + reuse detection (see AuthService).
 model Session {
   id     String @id @default(uuid()) @db.Uuid
-  userId String @db.Uuid
+  userId String @map("user_id") @db.Uuid
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   /// SHA-256 of the refresh token — the raw token is never stored.
-  refreshTokenHash String    @unique @db.VarChar(64)
-  familyId         String    @db.Uuid
-  deviceId         String?   @db.VarChar(128)
-  userAgent        String?   @db.VarChar(255)
-  ipHash           String?   @db.VarChar(64) // hashed, not raw IP
-  expiresAt        DateTime
-  revokedAt        DateTime?
-  replacedById     String?   @db.Uuid
-  createdAt        DateTime  @default(now())
+  refreshTokenHash String    @unique @map("refresh_token_hash") @db.VarChar(64)
+  familyId         String    @map("family_id") @db.Uuid
+  deviceId         String?   @map("device_id") @db.VarChar(128)
+  userAgent        String?   @map("user_agent") @db.VarChar(255)
+  ipHash           String?   @map("ip_hash") @db.VarChar(64) // hashed, not raw IP
+  expiresAt        DateTime  @map("expires_at")
+  revokedAt        DateTime? @map("revoked_at")
+  replacedById     String?   @map("replaced_by_id") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at")
 
   @@index([userId, revokedAt])
   @@index([familyId])
@@ -240,14 +240,14 @@ model Session {
 model OtpChallenge {
   id          String    @id @default(uuid()) @db.Uuid
   phone       String    @db.VarChar(20)
-  codeHash    String    @db.VarChar(64)
+  codeHash    String    @map("code_hash") @db.VarChar(64)
   purpose     String    @db.VarChar(32) // LOGIN | PHONE_CHANGE | DELETE_ACCOUNT
   attempts    Int       @default(0)
-  maxAttempts Int       @default(5)
-  consumedAt  DateTime?
-  expiresAt   DateTime
-  ipHash      String?   @db.VarChar(64)
-  createdAt   DateTime  @default(now())
+  maxAttempts Int       @default(5) @map("max_attempts")
+  consumedAt  DateTime? @map("consumed_at")
+  expiresAt   DateTime  @map("expires_at")
+  ipHash      String?   @map("ip_hash") @db.VarChar(64)
+  createdAt   DateTime  @default(now()) @map("created_at")
 
   @@index([phone, createdAt])
   @@index([expiresAt])
@@ -256,13 +256,13 @@ model OtpChallenge {
 
 model DeviceToken {
   id         String   @id @default(uuid()) @db.Uuid
-  userId     String   @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  fcmToken   String   @unique @db.VarChar(255)
+  fcmToken   String   @unique @map("fcm_token") @db.VarChar(255)
   platform   String   @db.VarChar(16) // ios | android
-  appVersion String?  @db.VarChar(20)
-  lastSeenAt DateTime @default(now())
-  createdAt  DateTime @default(now())
+  appVersion String?  @map("app_version") @db.VarChar(20)
+  lastSeenAt DateTime @default(now()) @map("last_seen_at")
+  createdAt  DateTime @default(now()) @map("created_at")
 
   @@index([userId])
   @@map("device_tokens")
@@ -272,25 +272,25 @@ model DeviceToken {
 
 model Vehicle {
   id      String @id @default(uuid()) @db.Uuid
-  ownerId String @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
   owner   User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
   /// Jordanian plate: {regionCode}-{number}, e.g. "21-45678". Stored normalised.
-  plateNumber String  @db.VarChar(20)
-  plateRegion String? @db.VarChar(8)
+  plateNumber String  @map("plate_number") @db.VarChar(20)
+  plateRegion String? @map("plate_region") @db.VarChar(8)
   make        String  @db.VarChar(40)
   model       String  @db.VarChar(40)
   year        Int?
   color       String  @db.VarChar(24)
   /// Drives pricing: SEDAN | SUV | PICKUP | VAN | LUXURY
-  sizeClass   String  @default("SEDAN") @db.VarChar(16)
-  photoKey    String? @db.VarChar(255)
-  isDefault   Boolean @default(false)
+  sizeClass   String  @default("SEDAN") @map("size_class") @db.VarChar(16)
+  photoKey    String? @map("photo_key") @db.VarChar(255)
+  isDefault   Boolean @default(false) @map("is_default")
   notes       String? @db.VarChar(500)
 
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  deletedAt DateTime?
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
 
   bookings      Booking[]
   subscriptions Subscription[]
@@ -303,36 +303,36 @@ model Vehicle {
 /// A pinned wash location with the parking detail the cleaner physically needs.
 model SavedLocation {
   id     String @id @default(uuid()) @db.Uuid
-  userId String @db.Uuid
+  userId String @map("user_id") @db.Uuid
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  label String  @db.VarChar(60) // "Home", "Office", "Abdali Mall"
-  lat   Decimal @db.Decimal(10, 7)
-  lng   Decimal @db.Decimal(10, 7)
+  label String                                 @db.VarChar(60) // "Home", "Office", "Abdali Mall"
+  lat   Decimal                                @db.Decimal(10, 7)
+  lng   Decimal                                @db.Decimal(10, 7)
   /// PostGIS geography(Point,4326) kept in sync by trigger — used for zone lookup.
   geo   Unsupported("geography(Point, 4326)")?
 
   /// Reverse-geocoded, editable by the user.
-  addressLine    String? @db.VarChar(255)
-  buildingName   String? @db.VarChar(80)
+  addressLine    String? @map("address_line") @db.VarChar(255)
+  buildingName   String? @map("building_name") @db.VarChar(80)
   /// MANDATORY for underground parking — "B2", "Ground", "Rooftop"
-  parkingFloor   String? @db.VarChar(24)
+  parkingFloor   String? @map("parking_floor") @db.VarChar(24)
   /// MANDATORY — "Spot 14"
-  parkingSpot    String? @db.VarChar(24)
+  parkingSpot    String? @map("parking_spot") @db.VarChar(24)
   /// Gate code / guard instructions. Encrypted at rest (AES-256-GCM).
-  accessNotesEnc String? @db.Text
+  accessNotesEnc String? @map("access_notes_enc") @db.Text
 
-  hasWaterOutlet Boolean? // null = unknown, ask at checkout
-  hasPowerOutlet Boolean?
-  isCovered      Boolean  @default(false) // affects night lighting kit
+  hasWaterOutlet Boolean? @map("has_water_outlet") // null = unknown, ask at checkout
+  hasPowerOutlet Boolean? @map("has_power_outlet")
+  isCovered      Boolean  @default(false) @map("is_covered") // affects night lighting kit
 
-  zoneId String? @db.Uuid
+  zoneId String? @map("zone_id") @db.Uuid
   zone   Zone?   @relation(fields: [zoneId], references: [id], onDelete: SetNull)
 
-  isDefault Boolean   @default(false)
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  deletedAt DateTime?
+  isDefault Boolean   @default(false) @map("is_default")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
 
   bookings      Booking[]
   subscriptions Subscription[]
@@ -346,25 +346,25 @@ model SavedLocation {
 
 /// Operating zone (e.g. Abdoun, Dabouq, Khalda). Night dispatch groups by zone.
 model Zone {
-  id     String @id @default(uuid()) @db.Uuid
-  nameEn String @db.VarChar(80)
-  nameAr String @db.VarChar(80)
-  city   String @default("Amman") @db.VarChar(60)
+  id          String                                  @id @default(uuid()) @db.Uuid
+  nameEn      String                                  @map("name_en") @db.VarChar(80)
+  nameAr      String                                  @map("name_ar") @db.VarChar(80)
+  city        String                                  @default("Amman") @db.VarChar(60)
   /// Polygon covering the serviceable area.
   boundary    Unsupported("geography(Polygon, 4326)")
-  centroidLat Decimal @db.Decimal(10, 7)
-  centroidLng Decimal @db.Decimal(10, 7)
+  centroidLat Decimal                                 @map("centroid_lat") @db.Decimal(10, 7)
+  centroidLng Decimal                                 @map("centroid_lng") @db.Decimal(10, 7)
 
-  isActive           Boolean @default(true)
+  isActive           Boolean @default(true) @map("is_active")
   /// Zones may opt out of the 00:00–06:00 window (e.g. noise-sensitive areas).
-  nightEnabled       Boolean @default(true)
+  nightEnabled       Boolean @default(true) @map("night_enabled")
   /// Surge/zone multiplier in basis points. 10000 = 1.00x
-  priceMultiplierBps Int     @default(10000)
+  priceMultiplierBps Int     @default(10000) @map("price_multiplier_bps")
   /// Minimum jobs required before a van is sent at night.
-  nightMinJobs       Int     @default(3)
+  nightMinJobs       Int     @default(3) @map("night_min_jobs")
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   locations  SavedLocation[]
   bookings   Booking[]
@@ -378,13 +378,13 @@ model Zone {
 
 /// Per zone / per day / per window supply cap — the booking engine checks this.
 model ZoneCapacity {
-  id     String @id @default(uuid()) @db.Uuid
-  zoneId String @db.Uuid
-  zone   Zone   @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  id        String     @id @default(uuid()) @db.Uuid
+  zoneId    String     @map("zone_id") @db.Uuid
+  zone      Zone       @relation(fields: [zoneId], references: [id], onDelete: Cascade)
   /// 0 = Sunday … 6 = Saturday (Asia/Amman week starts Sunday).
-  dayOfWeek Int        @db.SmallInt
-  window    TimeWindow
-  maxJobs   Int        @default(20)
+  dayOfWeek Int        @map("day_of_week") @db.SmallInt
+  window    TimeWindow @map("time_window")
+  maxJobs   Int        @default(20) @map("max_jobs")
 
   @@unique([zoneId, dayOfWeek, window])
   @@map("zone_capacities")
@@ -393,28 +393,28 @@ model ZoneCapacity {
 model Van {
   id          String        @id @default(uuid()) @db.Uuid
   code        String        @unique @db.VarChar(16) // "VAN-01"
-  plateNumber String        @unique @db.VarChar(20)
+  plateNumber String        @unique @map("plate_number") @db.VarChar(20)
   capability  VanCapability @default(SELF_CONTAINED)
   status      VanStatus     @default(OFFLINE)
 
-  waterCapacityL   Int     @default(400)
-  waterRemainingL  Int     @default(400)
+  waterCapacityL   Int     @default(400) @map("water_capacity_l")
+  waterRemainingL  Int     @default(400) @map("water_remaining_l")
   /// Litres consumed by an average external wash — used for route planning.
-  litresPerWash    Int     @default(18)
-  hasGenerator     Boolean @default(true)
-  hasNightLighting Boolean @default(true)
+  litresPerWash    Int     @default(18) @map("litres_per_wash")
+  hasGenerator     Boolean @default(true) @map("has_generator")
+  hasNightLighting Boolean @default(true) @map("has_night_lighting")
 
-  homeZoneId String? @db.Uuid
+  homeZoneId String? @map("home_zone_id") @db.Uuid
   homeZone   Zone?   @relation(fields: [homeZoneId], references: [id], onDelete: SetNull)
 
-  lastLat    Decimal?                               @db.Decimal(10, 7)
-  lastLng    Decimal?                               @db.Decimal(10, 7)
-  lastGeo    Unsupported("geography(Point, 4326)")?
-  lastPingAt DateTime?
+  lastLat    Decimal?                               @map("last_lat") @db.Decimal(10, 7)
+  lastLng    Decimal?                               @map("last_lng") @db.Decimal(10, 7)
+  lastGeo    Unsupported("geography(Point, 4326)")? @map("last_geo")
+  lastPingAt DateTime?                              @map("last_ping_at")
 
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   cleaners  CleanerProfile[]
   bookings  Booking[]
@@ -427,31 +427,31 @@ model Van {
 
 model CleanerProfile {
   id     String @id @default(uuid()) @db.Uuid
-  userId String @unique @db.Uuid
+  userId String @unique @map("user_id") @db.Uuid
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  employeeCode        String    @unique @db.VarChar(16)
-  nationalId          String?   @db.VarChar(64) // encrypted at rest
-  licenseExpiry       DateTime?
+  employeeCode        String    @unique @map("employee_code") @db.VarChar(16)
+  nationalId          String?   @map("national_id") @db.VarChar(64) // encrypted at rest
+  licenseExpiry       DateTime? @map("license_expiry")
   /// Cleared to work the 00:00–06:00 shift (requires night-driving clearance).
-  nightShiftCertified Boolean   @default(false)
+  nightShiftCertified Boolean   @default(false) @map("night_shift_certified")
 
-  vanId String? @db.Uuid
+  vanId String? @map("van_id") @db.Uuid
   van   Van?    @relation(fields: [vanId], references: [id], onDelete: SetNull)
 
-  isOnShift      Boolean                                @default(false)
-  shiftStartedAt DateTime?
-  lastLat        Decimal?                               @db.Decimal(10, 7)
-  lastLng        Decimal?                               @db.Decimal(10, 7)
-  lastGeo        Unsupported("geography(Point, 4326)")?
-  lastPingAt     DateTime?
+  isOnShift      Boolean                                @default(false) @map("is_on_shift")
+  shiftStartedAt DateTime?                              @map("shift_started_at")
+  lastLat        Decimal?                               @map("last_lat") @db.Decimal(10, 7)
+  lastLng        Decimal?                               @map("last_lng") @db.Decimal(10, 7)
+  lastGeo        Unsupported("geography(Point, 4326)")? @map("last_geo")
+  lastPingAt     DateTime?                              @map("last_ping_at")
 
-  ratingAvg     Decimal @default(5.0) @db.Decimal(3, 2)
-  ratingCount   Int     @default(0)
-  completedJobs Int     @default(0)
+  ratingAvg     Decimal @default(5.0) @map("rating_avg") @db.Decimal(3, 2)
+  ratingCount   Int     @default(0) @map("rating_count")
+  completedJobs Int     @default(0) @map("completed_jobs")
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   bookings Booking[]
   routes   NightRoute[]
@@ -464,11 +464,11 @@ model CleanerProfile {
 model InventoryItem {
   id        String   @id @default(uuid()) @db.Uuid
   sku       String   @unique @db.VarChar(32)
-  nameEn    String   @db.VarChar(80)
-  nameAr    String   @db.VarChar(80)
+  nameEn    String   @map("name_en") @db.VarChar(80)
+  nameAr    String   @map("name_ar") @db.VarChar(80)
   unit      String   @db.VarChar(16) // L | ml | pcs
-  reorderAt Int      @default(5)
-  createdAt DateTime @default(now())
+  reorderAt Int      @default(5) @map("reorder_at")
+  createdAt DateTime @default(now()) @map("created_at")
 
   vanStock VanInventory[]
 
@@ -477,12 +477,12 @@ model InventoryItem {
 
 model VanInventory {
   id        String        @id @default(uuid()) @db.Uuid
-  vanId     String        @db.Uuid
+  vanId     String        @map("van_id") @db.Uuid
   van       Van           @relation(fields: [vanId], references: [id], onDelete: Cascade)
-  itemId    String        @db.Uuid
+  itemId    String        @map("item_id") @db.Uuid
   item      InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
   quantity  Int           @default(0)
-  updatedAt DateTime      @updatedAt
+  updatedAt DateTime      @updatedAt @map("updated_at")
 
   @@unique([vanId, itemId])
   @@map("van_inventory")
@@ -493,27 +493,27 @@ model VanInventory {
 model ServicePackage {
   id            String  @id @default(uuid()) @db.Uuid
   code          String  @unique @db.VarChar(32) // EXTERIOR_FOAM, FULL_DETAIL…
-  nameEn        String  @db.VarChar(80)
-  nameAr        String  @db.VarChar(80)
-  descriptionEn String? @db.VarChar(400)
-  descriptionAr String? @db.VarChar(400)
+  nameEn        String  @map("name_en") @db.VarChar(80)
+  nameAr        String  @map("name_ar") @db.VarChar(80)
+  descriptionEn String? @map("description_en") @db.VarChar(400)
+  descriptionAr String? @map("description_ar") @db.VarChar(400)
 
   /// Base price in fils for a SEDAN. Size uplift lives in ServicePricing.
-  basePriceFils Int
-  durationMin   Int @default(35)
+  basePriceFils Int @map("base_price_fils")
+  durationMin   Int @default(35) @map("duration_min")
   /// Water needed — night routing uses this against Van.waterRemainingL.
-  waterUsageL   Int @default(18)
+  waterUsageL   Int @default(18) @map("water_usage_l")
 
-  includesInterior  Boolean @default(false)
-  includesTyreShine Boolean @default(false)
-  includesWax       Boolean @default(false)
+  includesInterior  Boolean @default(false) @map("includes_interior")
+  includesTyreShine Boolean @default(false) @map("includes_tyre_shine")
+  includesWax       Boolean @default(false) @map("includes_wax")
 
-  isActive  Boolean @default(true)
-  sortOrder Int     @default(0)
-  iconKey   String? @db.VarChar(255)
+  isActive  Boolean @default(true) @map("is_active")
+  sortOrder Int     @default(0) @map("sort_order")
+  iconKey   String? @map("icon_key") @db.VarChar(255)
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   pricing      ServicePricing[]
   bookings     Booking[]
@@ -526,10 +526,10 @@ model ServicePackage {
 /// Price uplift per vehicle size class, in fils (added to basePriceFils).
 model ServicePricing {
   id         String         @id @default(uuid()) @db.Uuid
-  packageId  String         @db.Uuid
+  packageId  String         @map("package_id") @db.Uuid
   package    ServicePackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
-  sizeClass  String         @db.VarChar(16)
-  upliftFils Int            @default(0)
+  sizeClass  String         @map("size_class") @db.VarChar(16)
+  upliftFils Int            @default(0) @map("uplift_fils")
 
   @@unique([packageId, sizeClass])
   @@map("service_pricing")
@@ -538,20 +538,20 @@ model ServicePricing {
 model SubscriptionPlan {
   id               String           @id @default(uuid()) @db.Uuid
   tier             SubscriptionTier @unique
-  nameEn           String           @db.VarChar(80)
-  nameAr           String           @db.VarChar(80)
-  monthlyPriceFils Int
-  washesPerMonth   Int              @default(4)
+  nameEn           String           @map("name_en") @db.VarChar(80)
+  nameAr           String           @map("name_ar") @db.VarChar(80)
+  monthlyPriceFils Int              @map("monthly_price_fils")
+  washesPerMonth   Int              @default(4) @map("washes_per_month")
   /// Bonus: how many slots a customer may reschedule per cycle without penalty.
-  freeReschedules  Int              @default(2)
+  freeReschedules  Int              @default(2) @map("free_reschedules")
   /// How many cycles they may pause consecutively.
-  maxPauseCycles   Int              @default(1)
-  nightIncluded    Boolean          @default(true)
-  isActive         Boolean          @default(true)
-  sortOrder        Int              @default(0)
+  maxPauseCycles   Int              @default(1) @map("max_pause_cycles")
+  nightIncluded    Boolean          @default(true) @map("night_included")
+  isActive         Boolean          @default(true) @map("is_active")
+  sortOrder        Int              @default(0) @map("sort_order")
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   packages      PlanPackage[]
   subscriptions Subscription[]
@@ -561,9 +561,9 @@ model SubscriptionPlan {
 
 model PlanPackage {
   id        String           @id @default(uuid()) @db.Uuid
-  planId    String           @db.Uuid
+  planId    String           @map("plan_id") @db.Uuid
   plan      SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
-  packageId String           @db.Uuid
+  packageId String           @map("package_id") @db.Uuid
   package   ServicePackage   @relation(fields: [packageId], references: [id], onDelete: Cascade)
 
   @@unique([planId, packageId])
@@ -574,48 +574,48 @@ model PlanPackage {
 
 model Subscription {
   id     String           @id @default(uuid()) @db.Uuid
-  userId String           @db.Uuid
+  userId String           @map("user_id") @db.Uuid
   user   User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  planId String           @db.Uuid
+  planId String           @map("plan_id") @db.Uuid
   plan   SubscriptionPlan @relation(fields: [planId], references: [id])
 
-  vehicleId  String        @db.Uuid
+  vehicleId  String        @map("vehicle_id") @db.Uuid
   vehicle    Vehicle       @relation(fields: [vehicleId], references: [id])
-  locationId String        @db.Uuid
+  locationId String        @map("location_id") @db.Uuid
   location   SavedLocation @relation(fields: [locationId], references: [id])
 
   status SubscriptionStatus @default(PENDING_PAYMENT)
 
   /// Preferred recurring slot.
-  preferredDow    Int        @db.SmallInt // 0=Sun … 6=Sat
-  preferredWindow TimeWindow @default(NIGHT)
+  preferredDow    Int        @map("preferred_dow") @db.SmallInt // 0=Sun … 6=Sat
+  preferredWindow TimeWindow @default(NIGHT) @map("preferred_window")
 
-  currentPeriodStart DateTime
-  currentPeriodEnd   DateTime
-  cancelAtPeriodEnd  Boolean   @default(false)
-  cancelledAt        DateTime?
-  cancellationReason String?   @db.VarChar(255)
+  currentPeriodStart DateTime  @map("current_period_start")
+  currentPeriodEnd   DateTime  @map("current_period_end")
+  cancelAtPeriodEnd  Boolean   @default(false) @map("cancel_at_period_end")
+  cancelledAt        DateTime? @map("cancelled_at")
+  cancellationReason String?   @map("cancellation_reason") @db.VarChar(255)
 
-  pausedAt        DateTime?
-  pauseResumesAt  DateTime?
-  pauseCyclesUsed Int       @default(0)
+  pausedAt        DateTime? @map("paused_at")
+  pauseResumesAt  DateTime? @map("pause_resumes_at")
+  pauseCyclesUsed Int       @default(0) @map("pause_cycles_used")
 
-  reschedulesUsedThisCycle Int @default(0)
-  washesUsedThisCycle      Int @default(0)
+  reschedulesUsedThisCycle Int @default(0) @map("reschedules_used_this_cycle")
+  washesUsedThisCycle      Int @default(0) @map("washes_used_this_cycle")
 
   /// Provider token for recurring charges (never a raw PAN).
-  paymentProvider     PaymentProvider?
-  providerCustomerRef String?          @db.VarChar(120)
-  providerTokenRef    String?          @db.VarChar(120)
-  cardLast4           String?          @db.VarChar(4)
-  cardBrand           String?          @db.VarChar(20)
+  paymentProvider     PaymentProvider? @map("payment_provider")
+  providerCustomerRef String?          @map("provider_customer_ref") @db.VarChar(120)
+  providerTokenRef    String?          @map("provider_token_ref") @db.VarChar(120)
+  cardLast4           String?          @map("card_last4") @db.VarChar(4)
+  cardBrand           String?          @map("card_brand") @db.VarChar(20)
 
-  priceFilsLocked   Int // price honoured for this subscriber
-  failedChargeCount Int       @default(0)
-  nextBillingAt     DateTime?
+  priceFilsLocked   Int       @map("price_fils_locked") // price honoured for this subscriber
+  failedChargeCount Int       @default(0) @map("failed_charge_count")
+  nextBillingAt     DateTime? @map("next_billing_at")
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   slots    SubscriptionSlot[]
   bookings Booking[]
@@ -629,24 +629,24 @@ model Subscription {
 /// One materialised weekly wash entitlement. Generated a cycle ahead.
 model SubscriptionSlot {
   id             String       @id @default(uuid()) @db.Uuid
-  subscriptionId String       @db.Uuid
+  subscriptionId String       @map("subscription_id") @db.Uuid
   subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
 
   /// Planned execution start in UTC (derived from Asia/Amman local rules).
-  scheduledFor DateTime
-  window       TimeWindow
+  scheduledFor DateTime   @map("scheduled_for")
+  window       TimeWindow @map("time_window")
   status       SlotStatus @default(PLANNED)
 
   /// Overrides for THIS occurrence only (customer may move one week's wash).
-  overrideLocationId String?   @db.Uuid
-  cycleIndex         Int // 1..washesPerMonth
+  overrideLocationId String?   @map("override_location_id") @db.Uuid
+  cycleIndex         Int       @map("cycle_index") // 1..washesPerMonth
   /// Set when scheduledFor - now <= 6h. Editing is refused past this point.
-  lockedAt           DateTime?
-  bookingId          String?   @unique @db.Uuid
+  lockedAt           DateTime? @map("locked_at")
+  bookingId          String?   @unique @map("booking_id") @db.Uuid
   booking            Booking?  @relation(fields: [bookingId], references: [id], onDelete: SetNull)
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   @@index([subscriptionId, cycleIndex])
   @@index([status, scheduledFor])
@@ -657,90 +657,90 @@ model SubscriptionSlot {
 
 model Booking {
   id        String @id @default(uuid()) @db.Uuid
-  /// Human reference shown in the app & to the cleaner: "BRQ-8F3K2M".
+  /// Human reference shown in the app & to the cleaner: "WSH-8F3K2M".
   reference String @unique @db.VarChar(16)
 
-  customerId String         @db.Uuid
+  customerId String         @map("customer_id") @db.Uuid
   customer   User           @relation("CustomerBookings", fields: [customerId], references: [id])
-  vehicleId  String         @db.Uuid
+  vehicleId  String         @map("vehicle_id") @db.Uuid
   vehicle    Vehicle        @relation(fields: [vehicleId], references: [id])
-  locationId String         @db.Uuid
+  locationId String         @map("location_id") @db.Uuid
   location   SavedLocation  @relation(fields: [locationId], references: [id])
-  packageId  String         @db.Uuid
+  packageId  String         @map("package_id") @db.Uuid
   package    ServicePackage @relation(fields: [packageId], references: [id])
 
-  zoneId String? @db.Uuid
+  zoneId String? @map("zone_id") @db.Uuid
   zone   Zone?   @relation(fields: [zoneId], references: [id], onDelete: SetNull)
 
   kind           BookingKind       @default(ONE_TIME)
-  subscriptionId String?           @db.Uuid
+  subscriptionId String?           @map("subscription_id") @db.Uuid
   subscription   Subscription?     @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
   slot           SubscriptionSlot?
 
-  status    BookingStatus @default(DRAFT)
-  window    TimeWindow
-  isInstant Boolean       @default(false)
+  status         BookingStatus @default(DRAFT)
+  window         TimeWindow    @map("time_window")
+  isInstant      Boolean       @default(false) @map("is_instant")
   /// Start of the promised execution window (UTC).
-  scheduledStart DateTime
-  scheduledEnd   DateTime
+  scheduledStart DateTime      @map("scheduled_start")
+  scheduledEnd   DateTime      @map("scheduled_end")
 
   // ── Site utility answers captured at checkout ──
-  siteWaterAvailable  Boolean?
-  sitePowerAvailable  Boolean?
+  siteWaterAvailable  Boolean? @map("site_water_available")
+  sitePowerAvailable  Boolean? @map("site_power_available")
   /// Discount granted because the customer supplies water/power.
-  utilityDiscountFils Int      @default(0)
+  utilityDiscountFils Int      @default(0) @map("utility_discount_fils")
 
   // ── Snapshotted address/vehicle so history survives edits & deletes ──
-  snapshotPlate        String  @db.VarChar(20)
-  snapshotCarLabel     String  @db.VarChar(120) // "White Toyota Camry 2021"
-  snapshotParkingFloor String? @db.VarChar(24)
-  snapshotParkingSpot  String? @db.VarChar(24)
-  snapshotLat          Decimal @db.Decimal(10, 7)
-  snapshotLng          Decimal @db.Decimal(10, 7)
+  snapshotPlate        String  @map("snapshot_plate") @db.VarChar(20)
+  snapshotCarLabel     String  @map("snapshot_car_label") @db.VarChar(120) // "White Toyota Camry 2021"
+  snapshotParkingFloor String? @map("snapshot_parking_floor") @db.VarChar(24)
+  snapshotParkingSpot  String? @map("snapshot_parking_spot") @db.VarChar(24)
+  snapshotLat          Decimal @map("snapshot_lat") @db.Decimal(10, 7)
+  snapshotLng          Decimal @map("snapshot_lng") @db.Decimal(10, 7)
 
   // ── Money (fils) ──
-  basePriceFils       Int
-  sizeUpliftFils      Int        @default(0)
-  zoneSurchargeFils   Int        @default(0)
-  nightSurchargeFils  Int        @default(0)
-  discountFils        Int        @default(0)
-  promoCodeId         String?    @db.Uuid
+  basePriceFils       Int        @map("base_price_fils")
+  sizeUpliftFils      Int        @default(0) @map("size_uplift_fils")
+  zoneSurchargeFils   Int        @default(0) @map("zone_surcharge_fils")
+  nightSurchargeFils  Int        @default(0) @map("night_surcharge_fils")
+  discountFils        Int        @default(0) @map("discount_fils")
+  promoCodeId         String?    @map("promo_code_id") @db.Uuid
   promoCode           PromoCode? @relation(fields: [promoCodeId], references: [id], onDelete: SetNull)
-  taxFils             Int        @default(0) // Jordan GST 16% where applicable
-  totalFils           Int
-  cancellationFeeFils Int        @default(0)
+  taxFils             Int        @default(0) @map("tax_fils") // Jordan GST 16% where applicable
+  totalFils           Int        @map("total_fils")
+  cancellationFeeFils Int        @default(0) @map("cancellation_fee_fils")
 
   // ── Assignment ──
-  cleanerId     String?         @db.Uuid
+  cleanerId     String?         @map("cleaner_id") @db.Uuid
   cleaner       CleanerProfile? @relation(fields: [cleanerId], references: [id], onDelete: SetNull)
-  vanId         String?         @db.Uuid
+  vanId         String?         @map("van_id") @db.Uuid
   van           Van?            @relation(fields: [vanId], references: [id], onDelete: SetNull)
-  nightRouteId  String?         @db.Uuid
+  nightRouteId  String?         @map("night_route_id") @db.Uuid
   nightRoute    NightRoute?     @relation(fields: [nightRouteId], references: [id], onDelete: SetNull)
-  routeSequence Int?
+  routeSequence Int?            @map("route_sequence")
 
-  assignedAt  DateTime?
-  enRouteAt   DateTime?
-  arrivedAt   DateTime?
-  startedAt   DateTime?
-  completedAt DateTime?
-  etaMinutes  Int?
+  assignedAt  DateTime? @map("assigned_at")
+  enRouteAt   DateTime? @map("en_route_at")
+  arrivedAt   DateTime? @map("arrived_at")
+  startedAt   DateTime? @map("started_at")
+  completedAt DateTime? @map("completed_at")
+  etaMinutes  Int?      @map("eta_minutes")
 
-  cancelledAt   DateTime?
-  cancelledBy   CancellationActor?
-  cancelReason  String?            @db.VarChar(255)
-  failureReason String?            @db.VarChar(255)
+  cancelledAt   DateTime?          @map("cancelled_at")
+  cancelledBy   CancellationActor? @map("cancelled_by")
+  cancelReason  String?            @map("cancel_reason") @db.VarChar(255)
+  failureReason String?            @map("failure_reason") @db.VarChar(255)
 
-  customerNote String? @db.VarChar(500)
-  cleanerNote  String? @db.VarChar(500)
+  customerNote String? @map("customer_note") @db.VarChar(500)
+  cleanerNote  String? @map("cleaner_note") @db.VarChar(500)
   /// Cleaner must tick this before COMPLETED is allowed.
-  areaLeftDry  Boolean @default(false)
+  areaLeftDry  Boolean @default(false) @map("area_left_dry")
 
   /// Public tracking token (unguessable) for the share-a-link feature.
-  trackingToken String @unique @default(uuid()) @db.Uuid
+  trackingToken String @unique @default(uuid()) @map("tracking_token") @db.Uuid
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   proofs   BookingProof[]
   events   BookingEvent[]
@@ -757,22 +757,22 @@ model Booking {
 }
 
 model BookingProof {
-  id        String    @id @default(uuid()) @db.Uuid
-  bookingId String    @db.Uuid
-  booking   Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  kind      ProofKind
+  id           String    @id @default(uuid()) @db.Uuid
+  bookingId    String    @map("booking_id") @db.Uuid
+  booking      Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  kind         ProofKind
   /// Object-storage key. Served only via short-lived signed URLs.
-  objectKey   String @db.VarChar(255)
-  contentType String @db.VarChar(60)
-  sizeBytes   Int
+  objectKey    String    @map("object_key") @db.VarChar(255)
+  contentType  String    @map("content_type") @db.VarChar(60)
+  sizeBytes    Int       @map("size_bytes")
   /// SHA-256 of the uploaded bytes — tamper evidence.
-  checksum    String @db.VarChar(64)
+  checksum     String    @db.VarChar(64)
   /// EXIF-stripped copy is what we store; original geo is captured here instead.
-  capturedLat  Decimal?  @db.Decimal(10, 7)
-  capturedLng  Decimal?  @db.Decimal(10, 7)
-  capturedAt   DateTime?
-  uploadedById String?   @db.Uuid
-  createdAt    DateTime  @default(now())
+  capturedLat  Decimal?  @map("captured_lat") @db.Decimal(10, 7)
+  capturedLng  Decimal?  @map("captured_lng") @db.Decimal(10, 7)
+  capturedAt   DateTime? @map("captured_at")
+  uploadedById String?   @map("uploaded_by_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at")
 
   @@index([bookingId, kind])
   @@map("booking_proofs")
@@ -781,17 +781,17 @@ model BookingProof {
 /// Append-only state machine trail. Never updated, never deleted.
 model BookingEvent {
   id         String         @id @default(uuid()) @db.Uuid
-  bookingId  String         @db.Uuid
+  bookingId  String         @map("booking_id") @db.Uuid
   booking    Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  fromStatus BookingStatus?
-  toStatus   BookingStatus
-  actorId    String?        @db.Uuid
-  actorRole  UserRole?
+  fromStatus BookingStatus? @map("from_status")
+  toStatus   BookingStatus  @map("to_status")
+  actorId    String?        @map("actor_id") @db.Uuid
+  actorRole  UserRole?      @map("actor_role")
   reason     String?        @db.VarChar(255)
   metadata   Json?
   lat        Decimal?       @db.Decimal(10, 7)
   lng        Decimal?       @db.Decimal(10, 7)
-  createdAt  DateTime       @default(now())
+  createdAt  DateTime       @default(now()) @map("created_at")
 
   @@index([bookingId, createdAt])
   @@map("booking_events")
@@ -803,27 +803,27 @@ model BookingEvent {
 model NightRoute {
   id        String          @id @default(uuid()) @db.Uuid
   code      String          @unique @db.VarChar(20) // "NR-20260315-VAN01"
-  vanId     String          @db.Uuid
+  vanId     String          @map("van_id") @db.Uuid
   van       Van             @relation(fields: [vanId], references: [id])
-  cleanerId String?         @db.Uuid
+  cleanerId String?         @map("cleaner_id") @db.Uuid
   cleaner   CleanerProfile? @relation(fields: [cleanerId], references: [id], onDelete: SetNull)
 
   /// Local service date (Asia/Amman) the night belongs to.
-  serviceDate DateTime @db.Date
-  windowStart DateTime
-  windowEnd   DateTime
+  serviceDate DateTime @map("service_date") @db.Date
+  windowStart DateTime @map("window_start")
+  windowEnd   DateTime @map("window_end")
 
-  plannedStops   Int       @default(0)
-  completedStops Int       @default(0)
-  totalWaterL    Int       @default(0)
+  plannedStops   Int       @default(0) @map("planned_stops")
+  completedStops Int       @default(0) @map("completed_stops")
+  totalWaterL    Int       @default(0) @map("total_water_l")
   /// Encoded polyline from the Routes API.
   polyline       String?   @db.Text
-  optimisedAt    DateTime?
-  startedAt      DateTime?
-  finishedAt     DateTime?
+  optimisedAt    DateTime? @map("optimised_at")
+  startedAt      DateTime? @map("started_at")
+  finishedAt     DateTime? @map("finished_at")
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   bookings Booking[]
 
@@ -834,19 +834,19 @@ model NightRoute {
 /// An offer pushed to a specific cleaner; expires if not accepted.
 model DispatchOffer {
   id        String         @id @default(uuid()) @db.Uuid
-  bookingId String         @db.Uuid
+  bookingId String         @map("booking_id") @db.Uuid
   booking   Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  cleanerId String         @db.Uuid
+  cleanerId String         @map("cleaner_id") @db.Uuid
   cleaner   CleanerProfile @relation(fields: [cleanerId], references: [id], onDelete: Cascade)
 
   round         Int       @default(1)
-  scoreBps      Int       @default(0) // ranking score, higher = better fit
-  distanceM     Int?
-  offeredAt     DateTime  @default(now())
-  expiresAt     DateTime
-  acceptedAt    DateTime?
-  declinedAt    DateTime?
-  declineReason String?   @db.VarChar(120)
+  scoreBps      Int       @default(0) @map("score_bps") // ranking score, higher = better fit
+  distanceM     Int?      @map("distance_m")
+  offeredAt     DateTime  @default(now()) @map("offered_at")
+  expiresAt     DateTime  @map("expires_at")
+  acceptedAt    DateTime? @map("accepted_at")
+  declinedAt    DateTime? @map("declined_at")
+  declineReason String?   @map("decline_reason") @db.VarChar(120)
 
   @@unique([bookingId, cleanerId, round])
   @@index([cleanerId, acceptedAt])
@@ -857,16 +857,16 @@ model DispatchOffer {
 // ──────────────────────────── MONEY / PAYMENTS ──────────────────────────────
 
 model Wallet {
-  id     String @id @default(uuid()) @db.Uuid
-  userId String @unique @db.Uuid
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @unique @map("user_id") @db.Uuid
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// Denormalised running balance in fils; must equal SUM(ledger). Reconciled nightly.
-  balanceFils Int      @default(0)
+  balanceFils Int      @default(0) @map("balance_fils")
   currency    String   @default("JOD") @db.VarChar(3)
-  isFrozen    Boolean  @default(false)
+  isFrozen    Boolean  @default(false) @map("is_frozen")
   version     Int      @default(0) // optimistic locking
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
 
   entries WalletLedger[]
 
@@ -876,18 +876,18 @@ model Wallet {
 /// Append-only double-entry ledger. The wallet balance is derived from this.
 model WalletLedger {
   id               String          @id @default(uuid()) @db.Uuid
-  walletId         String          @db.Uuid
+  walletId         String          @map("wallet_id") @db.Uuid
   wallet           Wallet          @relation(fields: [walletId], references: [id], onDelete: Cascade)
   direction        LedgerDirection
   reason           LedgerReason
-  amountFils       Int
-  balanceAfterFils Int
-  bookingId        String?         @db.Uuid
-  paymentId        String?         @db.Uuid
+  amountFils       Int             @map("amount_fils")
+  balanceAfterFils Int             @map("balance_after_fils")
+  bookingId        String?         @map("booking_id") @db.Uuid
+  paymentId        String?         @map("payment_id") @db.Uuid
   /// Guarantees a retried request can never double-credit.
-  idempotencyKey   String          @unique @db.VarChar(80)
+  idempotencyKey   String          @unique @map("idempotency_key") @db.VarChar(80)
   description      String?         @db.VarChar(255)
-  createdAt        DateTime        @default(now())
+  createdAt        DateTime        @default(now()) @map("created_at")
 
   @@index([walletId, createdAt])
   @@map("wallet_ledger")
@@ -895,38 +895,38 @@ model WalletLedger {
 
 model Payment {
   id             String        @id @default(uuid()) @db.Uuid
-  userId         String        @db.Uuid
+  userId         String        @map("user_id") @db.Uuid
   user           User          @relation(fields: [userId], references: [id])
-  bookingId      String?       @db.Uuid
+  bookingId      String?       @map("booking_id") @db.Uuid
   booking        Booking?      @relation(fields: [bookingId], references: [id], onDelete: SetNull)
-  subscriptionId String?       @db.Uuid
+  subscriptionId String?       @map("subscription_id") @db.Uuid
   subscription   Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
 
   provider     PaymentProvider
   status       PaymentStatus   @default(INITIATED)
-  amountFils   Int
-  refundedFils Int             @default(0)
+  amountFils   Int             @map("amount_fils")
+  refundedFils Int             @default(0) @map("refunded_fils")
   currency     String          @default("JOD") @db.VarChar(3)
 
   /// Gateway identifiers — never store PAN/CVV. PCI-DSS SAQ-A scope only.
-  providerRef     String? @db.VarChar(120)
-  providerOrderId String? @db.VarChar(120)
-  cardLast4       String? @db.VarChar(4)
-  cardBrand       String? @db.VarChar(20)
-  is3dsVerified   Boolean @default(false)
+  providerRef     String? @map("provider_ref") @db.VarChar(120)
+  providerOrderId String? @map("provider_order_id") @db.VarChar(120)
+  cardLast4       String? @map("card_last4") @db.VarChar(4)
+  cardBrand       String? @map("card_brand") @db.VarChar(20)
+  is3dsVerified   Boolean @default(false) @map("is3ds_verified")
 
   /// Client-supplied; makes checkout retries safe.
-  idempotencyKey String  @unique @db.VarChar(80)
-  failureCode    String? @db.VarChar(60)
-  failureMessage String? @db.VarChar(255)
+  idempotencyKey String  @unique @map("idempotency_key") @db.VarChar(80)
+  failureCode    String? @map("failure_code") @db.VarChar(60)
+  failureMessage String? @map("failure_message") @db.VarChar(255)
   /// Raw webhook payloads for dispute evidence (PII-scrubbed).
-  rawEvents      Json?
+  rawEvents      Json?   @map("raw_events")
 
-  authorizedAt DateTime?
-  capturedAt   DateTime?
-  refundedAt   DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  authorizedAt DateTime? @map("authorized_at")
+  capturedAt   DateTime? @map("captured_at")
+  refundedAt   DateTime? @map("refunded_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
 
   @@index([userId, createdAt])
   @@index([status, provider])
@@ -938,12 +938,12 @@ model Payment {
 model WebhookEvent {
   id          String          @id @default(uuid()) @db.Uuid
   provider    PaymentProvider
-  externalId  String          @db.VarChar(160)
+  externalId  String          @map("external_id") @db.VarChar(160)
   signature   String?         @db.VarChar(512)
   payload     Json
-  processedAt DateTime?
+  processedAt DateTime?       @map("processed_at")
   error       String?         @db.Text
-  receivedAt  DateTime        @default(now())
+  receivedAt  DateTime        @default(now()) @map("received_at")
 
   @@unique([provider, externalId])
   @@index([processedAt])
@@ -954,23 +954,23 @@ model PromoCode {
   id            String @id @default(uuid()) @db.Uuid
   code          String @unique @db.VarChar(24)
   /// PERCENT | FIXED_FILS | FREE_WASH
-  discountType  String @db.VarChar(16)
-  discountValue Int // percent (0-100) or fils
+  discountType  String @map("discount_type") @db.VarChar(16)
+  discountValue Int    @map("discount_value") // percent (0-100) or fils
 
-  maxDiscountFils Int?
-  minOrderFils    Int  @default(0)
+  maxDiscountFils Int? @map("max_discount_fils")
+  minOrderFils    Int  @default(0) @map("min_order_fils")
 
-  validFrom       DateTime
-  validUntil      DateTime
-  maxRedemptions  Int?
-  redemptionCount Int         @default(0)
-  maxPerUser      Int         @default(1)
-  firstOrderOnly  Boolean     @default(false)
+  validFrom       DateTime    @map("valid_from")
+  validUntil      DateTime    @map("valid_until")
+  maxRedemptions  Int?        @map("max_redemptions")
+  redemptionCount Int         @default(0) @map("redemption_count")
+  maxPerUser      Int         @default(1) @map("max_per_user")
+  firstOrderOnly  Boolean     @default(false) @map("first_order_only")
   /// Restrict to specific windows, e.g. NIGHT-only launch promo.
-  windowLimit     TimeWindow?
-  isActive        Boolean     @default(true)
+  windowLimit     TimeWindow? @map("window_limit")
+  isActive        Boolean     @default(true) @map("is_active")
 
-  createdAt DateTime  @default(now())
+  createdAt DateTime  @default(now()) @map("created_at")
   bookings  Booking[]
 
   @@index([isActive, validUntil])
@@ -981,15 +981,15 @@ model PromoCode {
 
 model Review {
   id        String   @id @default(uuid()) @db.Uuid
-  bookingId String   @unique @db.Uuid
+  bookingId String   @unique @map("booking_id") @db.Uuid
   booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  authorId  String   @db.Uuid
+  authorId  String   @map("author_id") @db.Uuid
   author    User     @relation("ReviewAuthor", fields: [authorId], references: [id], onDelete: Cascade)
   rating    Int      @db.SmallInt // 1..5
   comment   String?  @db.VarChar(600)
   tags      String[] // ["punctual","spotless","left_water"]
-  isHidden  Boolean  @default(false)
-  createdAt DateTime @default(now())
+  isHidden  Boolean  @default(false) @map("is_hidden")
+  createdAt DateTime @default(now()) @map("created_at")
 
   @@index([rating, createdAt])
   @@map("reviews")
@@ -997,20 +997,20 @@ model Review {
 
 model NotificationLog {
   id          String              @id @default(uuid()) @db.Uuid
-  userId      String              @db.Uuid
+  userId      String              @map("user_id") @db.Uuid
   user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   channel     NotificationChannel
-  templateKey String              @db.VarChar(60)
-  titleAr     String?             @db.VarChar(160)
-  titleEn     String?             @db.VarChar(160)
-  bodyAr      String?             @db.VarChar(500)
-  bodyEn      String?             @db.VarChar(500)
+  templateKey String              @map("template_key") @db.VarChar(60)
+  titleAr     String?             @map("title_ar") @db.VarChar(160)
+  titleEn     String?             @map("title_en") @db.VarChar(160)
+  bodyAr      String?             @map("body_ar") @db.VarChar(500)
+  bodyEn      String?             @map("body_en") @db.VarChar(500)
   data        Json?
-  bookingId   String?             @db.Uuid
-  sentAt      DateTime?
-  readAt      DateTime?
+  bookingId   String?             @map("booking_id") @db.Uuid
+  sentAt      DateTime?           @map("sent_at")
+  readAt      DateTime?           @map("read_at")
   error       String?             @db.VarChar(255)
-  createdAt   DateTime            @default(now())
+  createdAt   DateTime            @default(now()) @map("created_at")
 
   @@index([userId, readAt])
   @@map("notification_logs")
@@ -1019,16 +1019,16 @@ model NotificationLog {
 /// Tamper-evident admin action trail (who changed what, from where).
 model AuditLog {
   id         String   @id @default(uuid()) @db.Uuid
-  actorId    String?  @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
   actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
   action     String   @db.VarChar(60) // booking.force_complete, user.suspend…
-  entityType String   @db.VarChar(40)
-  entityId   String?  @db.VarChar(64)
+  entityType String   @map("entity_type") @db.VarChar(40)
+  entityId   String?  @map("entity_id") @db.VarChar(64)
   before     Json?
   after      Json?
-  ipHash     String?  @db.VarChar(64)
-  userAgent  String?  @db.VarChar(255)
-  createdAt  DateTime @default(now())
+  ipHash     String?  @map("ip_hash") @db.VarChar(64)
+  userAgent  String?  @map("user_agent") @db.VarChar(255)
+  createdAt  DateTime @default(now()) @map("created_at")
 
   @@index([entityType, entityId])
   @@index([actorId, createdAt])
@@ -1040,8 +1040,8 @@ model AppSetting {
   key         String   @id @db.VarChar(60)
   value       Json
   description String?  @db.VarChar(255)
-  updatedById String?  @db.Uuid
-  updatedAt   DateTime @updatedAt
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  updatedAt   DateTime @updatedAt @map("updated_at")
 
   @@map("app_settings")
 }

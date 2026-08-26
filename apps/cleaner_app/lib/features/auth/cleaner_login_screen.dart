@@ -71,7 +71,7 @@ class _CleanerLoginScreenState extends ConsumerState<CleanerLoginScreen> {
       if (user['role'] != 'CLEANER') {
         await ref.read(cleanerRepositoryProvider).signOut();
         setState(() => _error =
-            'This number is not registered as a Bariq cleaner. Contact your supervisor.');
+            'This number is not registered as a Washy Washy cleaner. Contact your supervisor.');
         return;
       }
 
@@ -110,7 +110,7 @@ class _CleanerLoginScreenState extends ConsumerState<CleanerLoginScreen> {
                 child: const Icon(Icons.local_shipping_outlined, color: Colors.white, size: 32),
               ),
               const SizedBox(height: 24),
-              Text('Bariq Cleaner', style: theme.textTheme.headlineMedium),
+              Text('Washy Washy Cleaner', style: theme.textTheme.headlineMedium),
               const SizedBox(height: 6),
               Text(
                 'Sign in with the number your supervisor registered.',

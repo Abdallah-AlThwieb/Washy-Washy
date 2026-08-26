@@ -144,7 +144,7 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text((profile['user'] as Map<String, dynamic>?)?['fullName']?.toString() ?? 'Bariq'),
+        title: Text((profile['user'] as Map<String, dynamic>?)?['fullName']?.toString() ?? 'Washy Washy'),
         actions: [
           if (van != null)
             Padding(

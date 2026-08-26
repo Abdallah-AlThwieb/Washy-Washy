@@ -1,0 +1,15 @@
+# Normalise to LF in the repository regardless of who commits from Windows.
+# Without this, a CRLF checkout can be committed back and break anything the
+# Linux CI runners execute — shell steps, the Gradle wrapper, Docker builds.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.jks binary
+*.keystore binary
+*.ttf binary
+*.otf binary
+*.woff  binary
+*.woff2 binary

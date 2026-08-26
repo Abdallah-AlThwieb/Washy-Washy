@@ -13,7 +13,7 @@ used the app. Onboarding is folded into the booking rather than gating it.
 ```
 ┌─ 1. PHONE ──────────────────────────────┐
 │                                          │
-│      ✦  Bariq                            │
+│      ✦  Washy Washy                            │
 │      We wash overnight between 12        │
 │      and 6 AM — you wake up to a         │
 │      clean car                           │
@@ -29,7 +29,7 @@ used the app. Onboarding is folded into the booking rather than gating it.
 - No email. No password. No "sign in vs sign up" fork — the server treats an
   unknown number as a signup and a known one as a login, so the user never has
   to know which they are.
-- Country code is fixed. Bariq operates in Jordan only; a country picker would
+- Country code is fixed. Washy Washy operates in Jordan only; a country picker would
   be three taps of pure friction.
 - The night pitch is on screen **before** the user commits anything.
 
@@ -188,7 +188,7 @@ asleep. It has to feel effortless in retrospect.
                  while you slept. Photos inside."
 ```
 
-- The completion push uses a **silent notification channel** (`bariq_night_quiet`).
+- The completion push uses a **silent notification channel** (`washy_night_quiet`).
   Waking someone at 03:00 to tell them their car is clean would undermine the
   entire proposition.
 - Tapping it deep-links straight to the before/after gallery. That gallery is
@@ -350,8 +350,8 @@ case and a human only ever sees what broke.
 ```
 ┌──────────────────────────────────────────────────────────┐
 │  ⚠ NEEDS ATTENTION (2)                                    │
-│  BRQ-8F3K2M  Abdoun  NIGHT  unassigned 6 min              │
-│  BRQ-2P9XQ4  Khalda  EVENING  all rounds exhausted        │
+│  WSH-8F3K2M  Abdoun  NIGHT  unassigned 6 min              │
+│  WSH-2P9XQ4  Khalda  EVENING  all rounds exhausted        │
 ├───────────────────────────┬──────────────────────────────┤
 │  [live map: vans + jobs]  │  ON SHIFT (4)                 │
 │                           │  Omar Haddad  VAN-01  340 L   │

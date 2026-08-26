@@ -13,6 +13,8 @@ import {
   NIGHT_MAX_STOPS_PER_ROUTE,
   NIGHT_MIN_JOBS_PER_ROUTE,
   NIGHT_ROUTE_BUILD_HOUR,
+  NIGHT_ROUTE_CLOSE_HOUR,
+  TIMEZONE,
   VAN_WATER_RESERVE_L,
 } from '../../common/business-rules';
 
@@ -50,10 +52,13 @@ export class NightDispatcherService {
   ) {}
 
   /**
-   * 21:00 Asia/Amman = 18:00 UTC (Jordan is permanently UTC+3, no DST).
-   * Cron runs in UTC because the server clock is UTC.
+   * Built at 21:00 Asia/Amman, three hours before the window opens.
+   * Scheduled in Asia/Amman, not UTC — see NIGHT_ROUTE_BUILD_HOUR.
    */
-  @Cron('0 18 * * *', { name: 'build-night-routes' })
+  @Cron(`0 ${NIGHT_ROUTE_BUILD_HOUR} * * *`, {
+    name: 'build-night-routes',
+    timeZone: TIMEZONE,
+  })
   async buildTonightsRoutes(): Promise<void> {
     // Only one instance may build routes even when Cloud Run scales to N.
     const result = await this.redis.withLock('night-route-builder', 10 * 60_000, async () => {
@@ -345,7 +350,10 @@ export class NightDispatcherService {
    * 06:15 UTC-equivalent sweep (09:15 Amman): close out the night, restock
    * vans, and flag anything the driver left hanging.
    */
-  @Cron('0 4 * * *', { name: 'close-night-routes' })
+  @Cron(`0 ${NIGHT_ROUTE_CLOSE_HOUR} * * *`, {
+    name: 'close-night-routes',
+    timeZone: TIMEZONE,
+  })
   async closeOutNight(): Promise<void> {
     await this.redis.withLock('night-route-closer', 5 * 60_000, async () => {
       const stale = await this.prisma.booking.findMany({

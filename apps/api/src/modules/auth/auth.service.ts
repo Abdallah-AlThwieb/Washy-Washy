@@ -25,6 +25,13 @@ import {
 } from '../../common/utils/crypto.util';
 import { RATE_LIMITS } from '../../common/business-rules';
 
+/**
+ * Roles that must never reach a session through the phone/OTP path — they
+ * authenticate with a password plus TOTP from the dashboard instead.
+ */
+const STAFF_ROLES: UserRole[] = [UserRole.DISPATCHER, UserRole.ADMIN, UserRole.SUPER_ADMIN];
+
+
 export interface TokenPair {
   accessToken: string;
   refreshToken: string;
@@ -177,6 +184,17 @@ export class AuthService {
       });
     }
 
+    // Staff never authenticate with an SMS code. SIM-swap is a real attack in
+    // the region and this account can issue refunds; it must come through
+    // password + TOTP. Without this check, knowing a dispatcher's mobile number
+    // is enough to hold their session.
+    if (STAFF_ROLES.includes(user.role)) {
+      throw new ForbiddenException({
+        code: 'STAFF_MUST_USE_PASSWORD_LOGIN',
+        message: 'Staff accounts sign in from the dashboard with a password and an authenticator code.',
+      });
+    }
+
     const vehicleCount = await this.prisma.vehicle.count({
       where: { ownerId: user.id, deletedAt: null },
     });
@@ -218,7 +236,7 @@ export class AuthService {
 
     const isStaff =
       !!user &&
-      ([UserRole.DISPATCHER, UserRole.ADMIN, UserRole.SUPER_ADMIN] as UserRole[]).includes(user.role);
+      STAFF_ROLES.includes(user.role);
 
     if (!user || !passwordOk || !isStaff || user.status !== UserStatus.ACTIVE) {
       throw new UnauthorizedException({

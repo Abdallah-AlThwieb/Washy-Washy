@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
+import { RefillVanDto, SetZoneCapacityDto } from './dto/admin.dto';
 
 import { AdminService } from './admin.service';
 import { BookingsService } from '../bookings/bookings.service';
@@ -82,17 +83,14 @@ export class AdminController {
 
   @Post('vans/:id/refill')
   @ApiOperation({ summary: 'Record a water refill' })
-  refill(@Param('id') vanId: string, @Body('litres') litres?: number) {
-    return this.admin.refillVan(vanId, litres);
+  refill(@Param('id') vanId: string, @Body() body: RefillVanDto) {
+    return this.admin.refillVan(vanId, body.litres);
   }
 
   @Post('zones/:id/capacity')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Set the job cap for a zone/day/window' })
-  setCapacity(
-    @Param('id') zoneId: string,
-    @Body() body: { dayOfWeek: number; window: string; maxJobs: number },
-  ) {
+  setCapacity(@Param('id') zoneId: string, @Body() body: SetZoneCapacityDto) {
     return this.admin.setZoneCapacity(zoneId, body.dayOfWeek, body.window, body.maxJobs);
   }
 

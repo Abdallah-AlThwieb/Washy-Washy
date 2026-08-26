@@ -27,12 +27,12 @@ jobs:
       postgres:
         image: postgis/postgis:16-3.4
         env:
-          POSTGRES_USER: bariq
-          POSTGRES_PASSWORD: bariq
-          POSTGRES_DB: bariq_test
+          POSTGRES_USER: washy
+          POSTGRES_PASSWORD: washy
+          POSTGRES_DB: washy_test
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U bariq"
+          --health-cmd "pg_isready -U washy"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -47,7 +47,7 @@ jobs:
           --health-retries 10
 
     env:
-      DATABASE_URL: postgresql://bariq:bariq@localhost:5432/bariq_test?schema=public
+      DATABASE_URL: postgresql://washy:washy@localhost:5432/washy_test?schema=public
       REDIS_URL: redis://localhost:6379
       NODE_ENV: test
       # Throwaway values — the config schema refuses to boot without them, and
@@ -56,7 +56,7 @@ jobs:
       JWT_REFRESH_SECRET: ci_only_refresh_secret_padded_to_thirty_two_ch
       FIELD_ENCRYPTION_KEY: '0000000000000000000000000000000000000000000000000000000000000000'
       HASH_PEPPER: ci_only_pepper_value
-      STORAGE_BUCKET: bariq-ci
+      STORAGE_BUCKET: washy-ci
 
     steps:
       - uses: actions/checkout@v4
@@ -65,40 +65,34 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-          cache-dependency-path: apps/api/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Install
-        working-directory: apps/api
+        # Workspace root: there is one lockfile for api + admin, so every step
+        # below runs from the root with `-w` rather than cd-ing into the app.
         run: npm ci
 
       - name: Generate Prisma client
-        working-directory: apps/api
-        run: npx prisma generate
+        run: npm run prisma:generate -w @washy/api
 
       - name: Apply migrations
-        working-directory: apps/api
-        run: npx prisma migrate deploy
+        run: npm exec -w @washy/api -- prisma migrate deploy
 
       - name: Typecheck
-        working-directory: apps/api
-        run: npx tsc --noEmit
+        run: npm run typecheck -w @washy/api
 
       - name: Lint
-        working-directory: apps/api
-        run: npm run lint --if-present
+        run: npm run lint -w @washy/api
 
       - name: Unit tests
-        working-directory: apps/api
-        run: npm test -- --passWithNoTests
+        run: npm test -w @washy/api -- --passWithNoTests
 
       - name: Seed check
         # Catches a schema/seed drift before it reaches a real database.
-        working-directory: apps/api
-        run: npm run prisma:seed
+        run: npm run prisma:seed -w @washy/api
 
       - name: Build
-        working-directory: apps/api
-        run: npm run build
+        run: npm run build -w @washy/api
 
   security:
     name: Dependency audit
@@ -110,7 +104,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
 
       - name: Audit
-        working-directory: apps/api
+        # Root: npm audit needs the lockfile, and it covers both workspaces.
         # High and above fails the build. Moderate findings are reported but do
         # not block — the transitive-dependency noise floor is too high for that
         # to be actionable.
@@ -150,7 +144,7 @@ jobs:
       - name: Build and push image
         run: |
           gcloud auth configure-docker europe-west1-docker.pkg.dev --quiet
-          IMAGE="europe-west1-docker.pkg.dev/${{ secrets.GCP_PROJECT }}/bariq/api:${{ github.sha }}"
+          IMAGE="europe-west1-docker.pkg.dev/${{ secrets.GCP_PROJECT }}/washy/api:${{ github.sha }}"
           docker build -f apps/api/Dockerfile -t "$IMAGE" .
           docker push "$IMAGE"
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
@@ -160,17 +154,17 @@ jobs:
         # takes traffic. Running them at container start would mean N instances
         # racing the same migration on a scale-out.
         run: |
-          gcloud run jobs update bariq-migrate \
+          gcloud run jobs update washy-migrate \
             --image "$IMAGE" \
             --region europe-west1 \
             --command npx --args "prisma,migrate,deploy" \
-            --set-secrets DATABASE_URL=bariq-database-url:latest \
+            --set-secrets DATABASE_URL=washy-database-url:latest \
             --quiet
-          gcloud run jobs execute bariq-migrate --region europe-west1 --wait
+          gcloud run jobs execute washy-migrate --region europe-west1 --wait
 
       - name: Deploy revision (no traffic yet)
         run: |
-          gcloud run deploy bariq-api \
+          gcloud run deploy washy-api \
             --image "$IMAGE" \
             --region europe-west1 \
             --platform managed \
@@ -181,25 +175,25 @@ jobs:
             --cpu 1 --memory 1Gi \
             --concurrency 80 \
             --timeout 120 \
-            --service-account bariq-api@${{ secrets.GCP_PROJECT }}.iam.gserviceaccount.com \
+            --service-account washy-api@${{ secrets.GCP_PROJECT }}.iam.gserviceaccount.com \
             --set-env-vars "NODE_ENV=production,TZ=UTC,STORAGE_DRIVER=gcs" \
-            --set-secrets "DATABASE_URL=bariq-database-url:latest,\
-          REDIS_URL=bariq-redis-url:latest,\
-          JWT_ACCESS_SECRET=bariq-jwt-access:latest,\
-          JWT_REFRESH_SECRET=bariq-jwt-refresh:latest,\
-          FIELD_ENCRYPTION_KEY=bariq-field-key:latest,\
-          HASH_PEPPER=bariq-hash-pepper:latest,\
-          HYPERPAY_ENTITY_ID=bariq-hyperpay-entity:latest,\
-          HYPERPAY_ACCESS_TOKEN=bariq-hyperpay-token:latest,\
-          HYPERPAY_WEBHOOK_SECRET=bariq-hyperpay-webhook:latest,\
-          SMS_API_KEY=bariq-sms-key:latest,\
-          FIREBASE_SERVICE_ACCOUNT_B64=bariq-firebase-sa:latest,\
-          GOOGLE_MAPS_SERVER_KEY=bariq-maps-server-key:latest" \
+            --set-secrets "DATABASE_URL=washy-database-url:latest,\
+          REDIS_URL=washy-redis-url:latest,\
+          JWT_ACCESS_SECRET=washy-jwt-access:latest,\
+          JWT_REFRESH_SECRET=washy-jwt-refresh:latest,\
+          FIELD_ENCRYPTION_KEY=washy-field-key:latest,\
+          HASH_PEPPER=washy-hash-pepper:latest,\
+          HYPERPAY_ENTITY_ID=washy-hyperpay-entity:latest,\
+          HYPERPAY_ACCESS_TOKEN=washy-hyperpay-token:latest,\
+          HYPERPAY_WEBHOOK_SECRET=washy-hyperpay-webhook:latest,\
+          SMS_API_KEY=washy-sms-key:latest,\
+          FIREBASE_SERVICE_ACCOUNT_B64=washy-firebase-sa:latest,\
+          GOOGLE_MAPS_SERVER_KEY=washy-maps-server-key:latest" \
             --quiet
 
       - name: Smoke test the new revision
         run: |
-          URL=$(gcloud run services describe bariq-api --region europe-west1 \
+          URL=$(gcloud run services describe washy-api --region europe-west1 \
                   --format 'value(status.traffic[0].url)')
           TAGGED="https://sha-${GITHUB_SHA::7}---${URL#https://}"
 
@@ -215,5 +209,5 @@ jobs:
 
       - name: Shift traffic
         run: |
-          gcloud run services update-traffic bariq-api \
+          gcloud run services update-traffic washy-api \
             --region europe-west1 --to-latest --quiet

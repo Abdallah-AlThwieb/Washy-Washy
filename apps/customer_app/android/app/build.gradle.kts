@@ -27,7 +27,7 @@ if (hasReleaseKeystore) {
 }
 
 android {
-    namespace = "jo.bariq.bariq_customer"
+    namespace = "jo.washywashy.customer"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -43,7 +43,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "jo.bariq.bariq_customer"
+        applicationId = "jo.washywashy.customer"
         // 23 covers effectively the whole Jordanian handset base while giving
         // us modern crypto and the Keystore-backed secure storage we rely on.
         minSdk = maxOf(flutter.minSdkVersion, 23)

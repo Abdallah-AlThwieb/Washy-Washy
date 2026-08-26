@@ -19,8 +19,8 @@ class CleanerRepository {
   final Dio _dio;
   final FlutterSecureStorage _storage;
 
-  static const _accessKey = 'bariq.cleaner.access';
-  static const _refreshKey = 'bariq.cleaner.refresh';
+  static const _accessKey = 'washy.cleaner.access';
+  static const _refreshKey = 'washy.cleaner.refresh';
 
   static CleanerRepository create(String baseUrl) {
     final dio = Dio(BaseOptions(

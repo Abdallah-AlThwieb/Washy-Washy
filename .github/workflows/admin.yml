@@ -1,0 +1,47 @@
+name: Admin — typecheck, lint & build
+
+on:
+  push:
+    branches: [main]
+    paths: ['apps/admin/**', 'package.json', 'package-lock.json', '.github/workflows/admin.yml']
+  pull_request:
+    paths: ['apps/admin/**', 'package.json', 'package-lock.json']
+
+concurrency:
+  group: admin-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  build:
+    name: Typecheck, lint & build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install
+        # Workspace root: there is one lockfile for api + admin.
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck -w @washy/admin
+
+      - name: Lint
+        run: npm run lint -w @washy/admin
+
+      - name: Build
+        # NEXT_PUBLIC_* are baked in at build time. CI builds against a
+        # placeholder so a missing secret cannot silently ship a client bundle
+        # pointing at localhost.
+        env:
+          NEXT_PUBLIC_API_URL: https://api.washywashy.jo
+        run: npm run build -w @washy/admin

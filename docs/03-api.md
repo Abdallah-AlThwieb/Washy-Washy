@@ -1,6 +1,6 @@
 # API reference
 
-Base URL: `https://api.bariq.jo/api/v1`
+Base URL: `https://api.washywashy.jo/api/v1`
 Interactive spec (non-production only): `GET /docs` — Swagger UI.
 
 ## Conventions
@@ -47,7 +47,7 @@ duplicate returns `409 REQUEST_IN_FLIGHT`. Failures are not cached.
 |---|---|---|---|
 | POST | `/auth/otp/request` | — | Returns the same shape whether or not the phone exists — deliberately not an enumeration oracle |
 | POST | `/auth/otp/verify` | — | Unknown number = signup, known = login. The client never has to know which |
-| POST | `/auth/staff/login` | — | Email + password + optional TOTP. Staff never use SMS OTP |
+| POST | `/auth/staff/login` | — | Email + password + optional TOTP. The OTP route refuses staff roles outright |
 | POST | `/auth/refresh` | — | Rotates. A replayed token kills the whole family |
 | POST | `/auth/logout` | ✓ | Revokes the session and deny-lists the live access token |
 | POST | `/auth/logout/all` | ✓ | Every device |
@@ -244,7 +244,7 @@ app opens redirectUrl in the SYSTEM BROWSER — not a webview.
 (The bank's page must visibly be the bank's page, and OTP autofill
  does not work inside a webview.)
    ↓
-bank redirects → API → 302 → bariq://payment/<paymentId>
+bank redirects → API → 302 → washy://payment/<paymentId>
    ↓
 POST /payments/:id/confirm
    ↓
@@ -341,3 +341,18 @@ one. On Jordanian mobile data that matters.
 |---|---|
 | `GET /health` | Liveness. Dependency-free by design — a Cloud SQL blip must not kill healthy containers |
 | `GET /health/ready` | Readiness. Checks Postgres, PostGIS and Redis with latencies |
+
+Both sit **outside** `/api/v1`. They are excluded from the global prefix and
+declared `VERSION_NEUTRAL`, so the load balancer polls `/health/ready` and never
+has to be re-pointed when the API version changes.
+
+```json
+{
+  "status": "ready",
+  "checks": {
+    "postgres": { "ok": true, "latencyMs": 2 },
+    "postgis":  { "ok": true, "latencyMs": 2 },
+    "redis":    { "ok": true, "latencyMs": 1 }
+  }
+}
+```

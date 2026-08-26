@@ -1,4 +1,4 @@
-# bariq_cleaner
+# washy_cleaner
 
 A new Flutter project.
 

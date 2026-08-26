@@ -11,8 +11,8 @@
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
 
-const ACCESS_KEY = 'bariq.admin.access';
-const REFRESH_KEY = 'bariq.admin.refresh';
+const ACCESS_KEY = 'washy.admin.access';
+const REFRESH_KEY = 'washy.admin.refresh';
 
 export class ApiError extends Error {
   constructor(

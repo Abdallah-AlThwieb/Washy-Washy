@@ -42,7 +42,7 @@ export class ZainCashProvider implements IPaymentProvider {
     try {
       const token = this.signJwt({
         amount: this.toDecimal(request.amountFils),
-        serviceType: 'Bariq Car Wash',
+        serviceType: 'Washy Washy Car Wash',
         msisdn: this.config.getOrThrow<string>('ZAINCASH_MERCHANT_MSISDN'),
         orderId: request.referenceId,
         redirectUrl: request.returnUrl ?? `${this.config.get('PUBLIC_URL')}/payments/zaincash/return`,

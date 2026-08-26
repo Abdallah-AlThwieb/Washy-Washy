@@ -1,5 +1,5 @@
 -- ============================================================================
--- Bariq — PostGIS bootstrap
+-- Washy Washy — PostGIS bootstrap
 --
 -- Runs BEFORE the Prisma-generated schema migration. Prisma can declare the
 -- extensions but not the spatial indexes or the lat/lng → geography triggers,
@@ -18,7 +18,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 -- query — the booking would look fine and simply never be dispatched.
 -- ─────────────────────────────────────────────────────────────────────────────
 
-CREATE OR REPLACE FUNCTION bariq_sync_geo()
+CREATE OR REPLACE FUNCTION washy_sync_geo()
 RETURNS TRIGGER AS $$
 BEGIN
   IF NEW.lat IS NOT NULL AND NEW.lng IS NOT NULL THEN
@@ -28,7 +28,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-CREATE OR REPLACE FUNCTION bariq_sync_last_geo()
+CREATE OR REPLACE FUNCTION washy_sync_last_geo()
 RETURNS TRIGGER AS $$
 BEGIN
   IF NEW.last_lat IS NOT NULL AND NEW.last_lng IS NOT NULL THEN

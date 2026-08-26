@@ -1,0 +1,33 @@
+# The build context is the repo root (npm workspace, one lockfile). Without
+# this, Docker uploads node_modules, both Flutter build trees and the whole
+# git history before the first instruction runs.
+
+.git
+.github
+**/node_modules
+**/dist
+**/.next
+**/build
+**/.dart_tool
+**/coverage
+
+# Flutter apps are not part of any image.
+apps/customer_app
+apps/cleaner_app
+
+# Never let a local secret into a layer.
+**/.env
+**/.env.*
+!**/.env.example
+**/*.jks
+**/*.keystore
+**/key.properties
+**/google-services.json
+**/GoogleService-Info.plist
+
+# Local-only
+docs
+infra
+storage
+*.md
+!README.md

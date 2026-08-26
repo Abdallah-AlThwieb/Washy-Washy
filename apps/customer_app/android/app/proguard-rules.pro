@@ -13,7 +13,7 @@
 # ── Keep our own model classes ──────────────────────────────────────────────
 # JSON is parsed by hand rather than by reflection, so this is belt-and-braces
 # for any plugin that does reflect over them.
--keep class jo.bariq.** { *; }
+-keep class jo.washywashy.** { *; }
 
 # Strip verbose logging from release builds — a stray log line containing a
 # booking reference or a phone number should never reach a user's logcat.

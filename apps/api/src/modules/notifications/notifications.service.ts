@@ -98,7 +98,7 @@ export class NotificationsService {
         reference: booking.reference,
         time: this.formatLocal(booking.scheduledStart, booking.window),
       },
-      { bookingId: booking.id, deeplink: `bariq://booking/${booking.id}` },
+      { bookingId: booking.id, deeplink: `washy://booking/${booking.id}` },
     );
   }
 
@@ -117,7 +117,7 @@ export class NotificationsService {
         cleanerName: cleaner?.user.fullName ?? 'Your cleaner',
         etaMinutes: booking.etaMinutes ?? 15,
       },
-      { bookingId: booking.id, deeplink: `bariq://track/${booking.trackingToken}` },
+      { bookingId: booking.id, deeplink: `washy://track/${booking.trackingToken}` },
     );
   }
 
@@ -141,7 +141,7 @@ export class NotificationsService {
       booking.customerId,
       isNight ? 'NIGHT_COMPLETED' : 'WASH_COMPLETED',
       { carLabel: booking.snapshotCarLabel, reference: booking.reference },
-      { bookingId: booking.id, deeplink: `bariq://booking/${booking.id}/photos` },
+      { bookingId: booking.id, deeplink: `washy://booking/${booking.id}/photos` },
     );
   }
 
@@ -237,7 +237,7 @@ export class NotificationsService {
         planName: subscription.plan.nameEn,
         reason,
       },
-      { subscriptionId: subscription.id, deeplink: 'bariq://payment-methods' },
+      { subscriptionId: subscription.id, deeplink: 'washy://payment-methods' },
     );
   }
 
@@ -273,7 +273,7 @@ export class NotificationsService {
       {
         bookingId: booking.id,
         reference: booking.reference,
-        deeplink: `bariq-cleaner://offer/${booking.id}`,
+        deeplink: `washy-cleaner://offer/${booking.id}`,
         expiresAt: String(Date.now() + ttlSeconds * 1000),
       },
     );
@@ -297,7 +297,7 @@ export class NotificationsService {
           .filter(Boolean)
           .join(' · '),
       },
-      { bookingId: booking.id, deeplink: `bariq-cleaner://job/${booking.id}` },
+      { bookingId: booking.id, deeplink: `washy-cleaner://job/${booking.id}` },
     );
   }
 
@@ -326,7 +326,7 @@ export class NotificationsService {
       cleanerUserId,
       'NIGHT_ROUTE_ASSIGNED',
       { count: stops, time: this.formatLocal(startsAt, TimeWindow.NIGHT), reference: routeCode },
-      { routeCode, deeplink: 'bariq-cleaner://route/tonight' },
+      { routeCode, deeplink: 'washy-cleaner://route/tonight' },
     );
   }
 

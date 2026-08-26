@@ -11,7 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// committed by accident:
 ///
 ///   flutter build appbundle \
-///     --dart-define=API_BASE_URL=https://api.bariq.jo \
+///     --dart-define=API_BASE_URL=https://api.washywashy.jo \
 ///     --dart-define=MAPS_API_KEY=...
 class AppConfig {
   const AppConfig._();

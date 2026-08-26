@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Bariq's visual identity.
+/// Washy Washy's visual identity.
 ///
 /// Dark is the primary theme, not an afterthought. The core promise is a wash
 /// that happens at night, so the app is most often opened either late at night
@@ -17,7 +17,7 @@ class AppTheme {
 
   // ── Brand ────────────────────────────────────────────────────────────────
 
-  /// "Bariq" (بريق) means gleam. The accent is the shine on a wet panel.
+  /// The accent is the shine on a freshly-rinsed wet panel.
   static const Color brandPrimary = Color(0xFF2BC4F3);
   static const Color brandPrimaryDeep = Color(0xFF0E8FBF);
   static const Color brandAccent = Color(0xFF7CF6D0);

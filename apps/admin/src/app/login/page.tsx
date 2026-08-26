@@ -48,7 +48,7 @@ export default function LoginPage() {
         onSubmit={submit}
         className="w-full max-w-sm rounded-2xl border border-white/10 bg-surface-raised p-8"
       >
-        <div className="mb-1 text-2xl font-bold text-brand">Bariq</div>
+        <div className="mb-1 text-2xl font-bold text-brand">Washy Washy</div>
         <div className="mb-8 text-xs uppercase tracking-widest text-white/35">Operations</div>
 
         <label className="mb-4 block">

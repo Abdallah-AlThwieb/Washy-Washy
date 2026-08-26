@@ -9,16 +9,16 @@ final apiClientProvider = Provider<ApiClient>((ref) {
   return client;
 });
 
-final repositoryProvider = Provider<BariqRepository>(
-  (ref) => BariqRepository(ref.watch(apiClientProvider)),
+final repositoryProvider = Provider<WashyRepository>(
+  (ref) => WashyRepository(ref.watch(apiClientProvider)),
 );
 
 /// One typed surface over the API.
 ///
 /// Screens never touch Dio directly — that keeps request shapes in one place
 /// and means an endpoint rename is a single-file change.
-class BariqRepository {
-  const BariqRepository(this._api);
+class WashyRepository {
+  const WashyRepository(this._api);
 
   final ApiClient _api;
 

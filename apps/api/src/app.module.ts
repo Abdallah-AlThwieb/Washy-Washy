@@ -37,14 +37,27 @@ import { AdminModule } from './modules/admin/admin.module';
 import { HealthModule } from './modules/health/health.module';
 import { RealtimeModule } from './modules/realtime/realtime.module';
 
+
+/** Is pino-pretty resolvable from here? False in the production image. */
+function prettyTransportAvailable(): boolean {
+  try {
+    require.resolve('pino-pretty');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
       cache: true,
-      load: [loadConfiguration],
-      // Every value is validated in loadConfiguration; expandVariables lets
+      // validate, not load: ConfigService.get() reads the validated object
+      // BEFORE process.env, but with load the raw env string wins, so every
+      // config.get<number>() silently returned a string. expandVariables lets
       // Cloud Run inject composed connection strings.
+      validate: () => loadConfiguration() as unknown as Record<string, unknown>,
       expandVariables: true,
     }),
 
@@ -68,8 +81,13 @@ import { RealtimeModule } from './modules/realtime/realtime.module';
             ],
             censor: '[redacted]',
           },
+          // Pretty logs in development only, and only if pino-pretty is
+          // actually installed. The production image ships without dev
+          // dependencies, so a stray NODE_ENV=development there would
+          // otherwise take the whole process down at boot rather than just
+          // logging as JSON.
           transport:
-            config.get('NODE_ENV') === 'development'
+            config.get('NODE_ENV') === 'development' && prettyTransportAvailable()
               ? { target: 'pino-pretty', options: { singleLine: true, colorize: true } }
               : undefined,
         },
@@ -106,8 +124,8 @@ import { RealtimeModule } from './modules/realtime/realtime.module';
         secret: config.getOrThrow<string>('JWT_ACCESS_SECRET'),
         signOptions: {
           expiresIn: config.get<string>('JWT_ACCESS_TTL', '15m'),
-          issuer: 'bariq.jo',
-          audience: 'bariq-clients',
+          issuer: 'washywashy.jo',
+          audience: 'washy-clients',
         },
       }),
     }),

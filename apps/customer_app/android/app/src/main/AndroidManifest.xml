@@ -3,7 +3,7 @@
     <!-- ================================================================
          Permissions
 
-         Play Store review rejects apps that over-request, and Bariq is
+         Play Store review rejects apps that over-request, and Washy Washy is
          handling location data, so each one below is justified.
          ================================================================ -->
 
@@ -29,7 +29,7 @@
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
 
     <application
-        android:label="Bariq"
+        android:label="Washy Washy"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:enableOnBackInvokedCallback="true"
@@ -56,12 +56,12 @@
             </intent-filter>
 
             <!-- Payment gateway return leg. HyperPay redirects the browser to
-                 our API, which 302s to bariq://payment/<id>. -->
+                 our API, which 302s to washy://payment/<id>. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="bariq"/>
+                <data android:scheme="washy"/>
             </intent-filter>
 
             <!-- Shared tracking links open in the app when it is installed. -->
@@ -69,7 +69,7 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="https" android:host="bariq.jo" android:pathPrefix="/track"/>
+                <data android:scheme="https" android:host="washywashy.jo" android:pathPrefix="/track"/>
             </intent-filter>
         </activity>
 
@@ -84,10 +84,10 @@
              "your car is clean" does not wake the customer. -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="bariq_default"/>
+            android:value="washy_default"/>
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_color"
-            android:resource="@color/bariq_notification"/>
+            android:resource="@color/washy_notification"/>
 
         <meta-data
             android:name="flutterEmbedding"

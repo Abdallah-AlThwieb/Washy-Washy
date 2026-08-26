@@ -21,13 +21,13 @@ to a local route solver, and photos are stored on disk.
 | **Time** | Identity verification takes 1–3 days for an individual, up to 2 weeks for an organisation |
 
 Register as an **organisation**, not an individual. Play now shows the developer
-name publicly, and "Bariq" reads very differently from a personal name on a
+name publicly, and "Washy Washy" reads very differently from a personal name on a
 listing that takes payments. You will need a Jordanian commercial registration
 (سجل تجاري) and a D-U-N-S number for the organisation route.
 
 Two apps get published from one account:
-- `jo.bariq.bariq_customer` — public
-- `jo.bariq.bariq_cleaner` — **internal / closed testing track only**
+- `jo.washywashy.customer` — public
+- `jo.washywashy.cleaner` — **internal / closed testing track only**
 
 > The cleaner app requests background location. If you publish it publicly,
 > Google will demand a video demonstration and a prominent-disclosure review,
@@ -71,7 +71,7 @@ HYPERPAY_BASE_URL=https://oppwa.com          # test: https://eu-test.oppwa.com
 | **Cost** | ~0.02–0.04 JOD per SMS in Jordan |
 | **Time** | 3–7 days, mostly sender-ID registration |
 
-Register the sender ID **BARIQ** with the TRC. Without a registered alphanumeric
+Register the sender ID **WASHYWASHY** with the TRC. Without a registered alphanumeric
 sender your codes arrive from a random shortcode and delivery rates drop badly.
 
 Avoid Twilio for +962 traffic — it routes internationally, is 3–5× the price and
@@ -80,7 +80,7 @@ noticeably slower.
 ```
 SMS_PROVIDER=unifonic
 SMS_API_KEY=
-SMS_SENDER_ID=BARIQ
+SMS_SENDER_ID=WASHYWASHY
 ```
 
 ### 1.4 Google Cloud project
@@ -89,7 +89,7 @@ SMS_SENDER_ID=BARIQ
 | **Where** | https://console.cloud.google.com |
 | **Cost** | Free tier covers early volume; budget ~US$40–80/month at launch scale |
 
-Create one project, `bariq-production`, then enable:
+Create one project, `washywashy-production`, then enable:
 
 | API | Used for | Notes |
 |---|---|---|
@@ -117,8 +117,8 @@ Set a **billing budget alert at US$100/month** before you do anything else.
 Add Firebase to the *same* Google Cloud project — do not create a second one.
 
 Register four apps:
-- `jo.bariq.bariq_customer` (Android + iOS)
-- `jo.bariq.bariq_cleaner` (Android + iOS)
+- `jo.washywashy.customer` (Android + iOS)
+- `jo.washywashy.cleaner` (Android + iOS)
 
 Download and place:
 - `android/app/google-services.json` in each Flutter app
@@ -144,10 +144,10 @@ Requires the same commercial registration + D-U-N-S. **Start this early too**;
 enrolment for an organisation regularly takes 2–4 weeks.
 
 ### 2.2 Domain + TLS
-Register `bariq.jo` (through a local registrar) or `bariq.app`. You need it for:
-- the API host (`api.bariq.jo`)
-- the admin dashboard (`admin.bariq.jo`)
-- Android App Links on shared tracking URLs (`https://bariq.jo/track/...`)
+Register `washywashy.jo` (through a local registrar) or `washy.app`. You need it for:
+- the API host (`api.washywashy.jo`)
+- the admin dashboard (`admin.washywashy.jo`)
+- Android App Links on shared tracking URLs (`https://washywashy.jo/track/...`)
 - a privacy policy URL, which **Play requires** before you can publish
 
 Cloud Run issues and renews the certificate automatically once the domain is
@@ -205,7 +205,7 @@ Week 1  ├─ Google Play organisation account      (blocks everything downstre
         ├─ HyperPay application                  ← longest lead time, start now
         └─ Google Cloud project + billing alert
 
-Week 2  ├─ SMS gateway + BARIQ sender-ID with the TRC
+Week 2  ├─ SMS gateway + WASHYWASHY sender-ID with the TRC
         ├─ Firebase apps + config files
         └─ Domain registration
 

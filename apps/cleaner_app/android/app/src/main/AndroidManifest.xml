@@ -41,7 +41,7 @@
     <uses-feature android:name="android.hardware.location.gps" android:required="true"/>
 
     <application
-        android:label="Bariq Cleaner"
+        android:label="Washy Washy Cleaner"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:enableOnBackInvokedCallback="true"
@@ -73,7 +73,7 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="bariq-cleaner"/>
+                <data android:scheme="washy-cleaner"/>
             </intent-filter>
         </activity>
 
@@ -85,7 +85,7 @@
              channel of their own rather than the default one. -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="bariq_offers"/>
+            android:value="washy_offers"/>
 
         <meta-data
             android:name="flutterEmbedding"

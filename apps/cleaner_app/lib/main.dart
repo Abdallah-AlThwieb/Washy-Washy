@@ -16,16 +16,16 @@ Future<void> main() async {
   // have to unlock the phone at every stop with wet hands.
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 
-  runApp(const ProviderScope(child: BariqCleanerApp()));
+  runApp(const ProviderScope(child: WashyCleanerApp()));
 }
 
-class BariqCleanerApp extends ConsumerWidget {
-  const BariqCleanerApp({super.key});
+class WashyCleanerApp extends ConsumerWidget {
+  const WashyCleanerApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp(
-      title: 'Bariq Cleaner',
+      title: 'Washy Washy Cleaner',
       debugShowCheckedModeBanner: false,
       // Dark only — see CleanerTheme for why.
       theme: CleanerTheme.dark,

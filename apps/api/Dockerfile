@@ -1,10 +1,17 @@
 # ============================================================================
-# Bariq API — production image
+# Washy Washy API — production image
 #
 # Multi-stage so the runtime layer carries no compiler, no dev dependencies
 # and no source. Targets Cloud Run: listens on $PORT, runs unprivileged,
 # handles SIGTERM cleanly for zero-downtime revisions.
+#
+# Build context is the REPO ROOT, not apps/api — this is an npm workspace and
+# there is exactly one package-lock.json, at the root:
+#   docker build -f apps/api/Dockerfile -t api .
 # ============================================================================
+
+# NOTE: the prisma CLI is a runtime dependency, not a dev one, so the image can
+# run `prisma migrate deploy` as a Cloud Run job without reaching the network.
 
 # ── Stage 1: dependencies ───────────────────────────────────────────────────
 FROM node:22-bookworm-slim AS deps
@@ -16,23 +23,31 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       python3 make g++ openssl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-COPY apps/api/package*.json ./
-COPY apps/api/prisma ./prisma
+# Every workspace manifest the lockfile references has to exist before npm ci
+# will resolve, even the ones this image does not install.
+COPY package.json package-lock.json ./
+COPY apps/api/package.json ./apps/api/
+COPY apps/admin/package.json ./apps/admin/
+COPY apps/api/prisma ./apps/api/prisma
 
-RUN npm ci --omit=dev --ignore-scripts \
+# Two installs: the prod tree is snapshotted for the runtime layer, then dev
+# dependencies are added on top so the build stage can compile.
+RUN npm ci --omit=dev --ignore-scripts -w @washy/api --include-workspace-root \
     && npm rebuild argon2 sharp \
     && cp -R node_modules /tmp/prod_node_modules \
-    && npm ci --ignore-scripts \
+    && npm ci --ignore-scripts -w @washy/api --include-workspace-root \
     && npm rebuild argon2 sharp
 
 # ── Stage 2: build ──────────────────────────────────────────────────────────
 FROM deps AS build
 
 WORKDIR /app
-COPY apps/api/tsconfig.json apps/api/nest-cli.json ./
-COPY apps/api/src ./src
+COPY apps/api/tsconfig.json apps/api/tsconfig.build.json apps/api/nest-cli.json ./apps/api/
+COPY apps/api/src ./apps/api/src
 
-RUN npx prisma generate && npm run build
+# Prisma generates into the hoisted /app/node_modules/.prisma.
+RUN npm run prisma:generate -w @washy/api \
+    && npm run build -w @washy/api
 
 # ── Stage 3: runtime ────────────────────────────────────────────────────────
 FROM node:22-bookworm-slim AS runtime
@@ -52,15 +67,15 @@ ENV NODE_ENV=production \
 COPY --from=deps  /tmp/prod_node_modules ./node_modules
 COPY --from=build /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=build /app/node_modules/@prisma ./node_modules/@prisma
-COPY --from=build /app/dist ./dist
-COPY --from=build /app/prisma ./prisma
+COPY --from=build /app/apps/api/dist ./dist
+COPY --from=build /app/apps/api/prisma ./prisma
 COPY apps/api/package.json ./
 
 # Never run as root. Cloud Run does not enforce this; defence in depth does.
-RUN groupadd --system --gid 1001 bariq \
-    && useradd --system --uid 1001 --gid bariq bariq \
-    && chown -R bariq:bariq /app
-USER bariq
+RUN groupadd --system --gid 1001 washy \
+    && useradd --system --uid 1001 --gid washy washy \
+    && chown -R washy:washy /app
+USER washy
 
 EXPOSE 8080
 

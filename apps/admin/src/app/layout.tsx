@@ -3,8 +3,8 @@ import './globals.css';
 import { Nav } from '@/components/nav';
 
 export const metadata: Metadata = {
-  title: 'Bariq Operations',
-  description: 'Dispatch board and analytics for Bariq mobile car wash.',
+  title: 'Washy Washy Operations',
+  description: 'Dispatch board and analytics for Washy Washy mobile car wash.',
   robots: 'noindex, nofollow',
 };
 

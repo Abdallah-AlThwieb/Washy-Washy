@@ -177,7 +177,7 @@ export class PricingService {
     );
 
     // 8. Floor: never dispatch a van below the minimum charge.
-    let subtotalFils = Math.max(MINIMUM_CHARGE_FILS, grossFils - promoDiscountFils);
+    const subtotalFils = Math.max(MINIMUM_CHARGE_FILS, grossFils - promoDiscountFils);
 
     // If the floor bit, the promo is capped rather than silently over-applied.
     const effectivePromoFils = Math.max(0, grossFils - subtotalFils);

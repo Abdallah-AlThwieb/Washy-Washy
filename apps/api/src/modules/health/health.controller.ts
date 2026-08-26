@@ -1,4 +1,4 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, VERSION_NEUTRAL } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 
 import { PrismaService } from '../../infra/prisma/prisma.service';
@@ -6,7 +6,11 @@ import { RedisService } from '../../infra/redis/redis.service';
 import { Public } from '../../common/decorators';
 
 @ApiExcludeController()
-@Controller()
+// VERSION_NEUTRAL: the probes must live at /health and /health/ready. They are
+// excluded from the global prefix in main.ts, but URI versioning would still
+// push them to /v1/health, which is not what the load balancer is configured
+// to poll.
+@Controller({ version: VERSION_NEUTRAL })
 export class HealthController {
   constructor(
     private readonly prisma: PrismaService,

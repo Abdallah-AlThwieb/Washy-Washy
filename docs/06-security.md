@@ -1,6 +1,6 @@
 # Security
 
-Bariq holds three categories of data that matter: **where people live and where
+Washy Washy holds three categories of data that matter: **where people live and where
 their car is parked**, **gate codes to their building**, and **payment
 instruments**. A breach of the first two is a physical-safety problem, not just
 a privacy one — the database knows that a specific car is unattended in a
@@ -27,6 +27,12 @@ That shapes the posture below.
 
 Dashboard accounts never use SMS OTP. SIM-swap is a real attack in the region,
 and an SMS-only factor is too weak for an account that can issue refunds.
+
+This is enforced, not just a convention: `POST /auth/otp/verify` refuses any
+account whose role is `DISPATCHER`, `ADMIN` or `SUPER_ADMIN` with
+`STAFF_MUST_USE_PASSWORD_LOGIN`. Without that check, knowing a dispatcher's
+mobile number would be enough to hold their session — which is exactly what a
+SIM-swap buys an attacker.
 
 - **Argon2id** hashing (memory-hard; GPU cracking is impractical)
 - A **dummy hash is verified** when the account does not exist, so response

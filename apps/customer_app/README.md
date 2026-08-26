@@ -1,4 +1,4 @@
-# bariq_customer
+# washy_customer
 
 A new Flutter project.
 

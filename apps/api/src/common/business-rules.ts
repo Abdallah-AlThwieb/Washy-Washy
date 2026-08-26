@@ -1,5 +1,5 @@
 /**
- * Bariq business rules — single source of truth.
+ * Washy Washy business rules — single source of truth.
  *
  * Everything the product team argues about lives here, not scattered across
  * services. Values marked OVERRIDABLE can be changed at runtime through the
@@ -30,8 +30,14 @@ export const WINDOW_BOOKING_CUTOFF_MINUTES: Record<TimeWindow, number> = {
   NIGHT: 180,
 };
 
-/** Local hour at which the night auto-dispatcher builds tomorrow's routes. */
+/**
+ * Asia/Amman local hours for the two night-shift crons. The schedulers pass
+ * `timeZone: 'Asia/Amman'` rather than pre-converting to UTC — Jordan has
+ * changed its DST policy twice in recent years, and a hard-coded UTC offset is
+ * exactly the kind of thing nobody remembers to revisit.
+ */
 export const NIGHT_ROUTE_BUILD_HOUR = 21;
+export const NIGHT_ROUTE_CLOSE_HOUR = 7;
 
 // ───────────────────────── Cancellation policy ──────────────────────────────
 

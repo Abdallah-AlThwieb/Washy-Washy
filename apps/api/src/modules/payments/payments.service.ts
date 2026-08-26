@@ -170,7 +170,7 @@ export class PaymentsService {
       }
       return {
         amountFils: booking.totalFils,
-        description: `Bariq — ${booking.package.nameEn} (${booking.reference})`,
+        description: `Washy Washy — ${booking.package.nameEn} (${booking.reference})`,
         bookingId: booking.id,
         subscriptionId: undefined as string | undefined,
       };
@@ -197,7 +197,7 @@ export class PaymentsService {
       }
       return {
         amountFils: subscription.priceFilsLocked,
-        description: `Bariq — ${subscription.plan.nameEn} monthly plan`,
+        description: `Washy Washy — ${subscription.plan.nameEn} monthly plan`,
         bookingId: undefined as string | undefined,
         subscriptionId: subscription.id,
       };
@@ -218,7 +218,7 @@ export class PaymentsService {
       }
       return {
         amountFils: dto.topUpFils,
-        description: 'Bariq wallet top-up',
+        description: 'Washy Washy wallet top-up',
         bookingId: undefined as string | undefined,
         subscriptionId: undefined as string | undefined,
       };
@@ -402,7 +402,7 @@ export class PaymentsService {
       amountFils: subscription.priceFilsLocked,
       currency: payment.currency,
       referenceId: payment.id,
-      description: `Bariq ${subscription.plan.nameEn} — monthly`,
+      description: `Washy Washy ${subscription.plan.nameEn} — monthly`,
       customer: user,
     };
 
@@ -577,7 +577,7 @@ export class PaymentsService {
       recurring: boolean;
     }> = [
       { provider: PaymentProvider.HYPERPAY, labelEn: 'Card / Apple Pay', labelAr: 'بطاقة / Apple Pay', recurring: true },
-      { provider: PaymentProvider.WALLET, labelEn: 'Bariq Wallet', labelAr: 'محفظة بريق', recurring: true },
+      { provider: PaymentProvider.WALLET, labelEn: 'Washy Washy Wallet', labelAr: 'محفظة Washy Washy', recurring: true },
       { provider: PaymentProvider.ZAIN_CASH, labelEn: 'Zain Cash', labelAr: 'زين كاش', recurring: false },
     ];
     if (this.config.get('ENABLE_CASH_PAYMENTS')) {

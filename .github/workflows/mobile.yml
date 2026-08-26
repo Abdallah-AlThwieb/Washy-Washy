@@ -85,12 +85,12 @@ jobs:
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
         run: |
-          echo "$KEYSTORE_B64" | base64 -d > bariq-upload.jks
+          echo "$KEYSTORE_B64" | base64 -d > washy-upload.jks
           cat > key.properties <<EOF
           storePassword=${{ secrets.ANDROID_STORE_PASSWORD }}
           keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
           keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
-          storeFile=../bariq-upload.jks
+          storeFile=../washy-upload.jks
           EOF
 
       - name: Restore Firebase config
@@ -121,7 +121,7 @@ jobs:
         # survive into an artifact upload.
         if: always()
         working-directory: apps/${{ matrix.app }}/android
-        run: rm -f bariq-upload.jks key.properties
+        run: rm -f washy-upload.jks key.properties
 
       - uses: actions/upload-artifact@v4
         with:
@@ -146,7 +146,7 @@ jobs:
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: jo.bariq.bariq_customer
+          packageName: jo.washywashy.customer
           releaseFiles: ./bundle/*.aab
           track: ${{ inputs.track }}
           status: completed
@@ -174,7 +174,7 @@ jobs:
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: jo.bariq.bariq_cleaner
+          packageName: jo.washywashy.cleaner
           releaseFiles: ./bundle/*.aab
           track: internal
           status: completed

@@ -1,5 +1,5 @@
-name: bariq_cleaner
-description: Bariq for cleaners — night routes, job flow and proof capture.
+name: washy_cleaner
+description: Washy Washy for cleaners — night routes, job flow and proof capture.
 publish_to: 'none'
 
 version: 1.0.0+1

@@ -6,7 +6,7 @@ import { randomUUID } from 'crypto';
 const prisma = new PrismaClient();
 
 /**
- * Seed data for Bariq.
+ * Seed data for Washy Washy.
  *
  * Zone polygons are deliberately simple bounding boxes around real Amman
  * districts — good enough to develop and demo against. Replace them with
@@ -44,7 +44,7 @@ const ZONES: ZoneSeed[] = [
 ];
 
 async function main(): Promise<void> {
-  console.log('Seeding Bariq…');
+  console.log('Seeding Washy Washy…');
 
   // ── Zones (PostGIS polygons via raw SQL) ─────────────────────────────────
   for (const zone of ZONES) {
@@ -291,9 +291,9 @@ async function main(): Promise<void> {
   const inNinetyDays = new Date(Date.now() + 90 * 86_400_000);
 
   await prisma.promoCode.upsert({
-    where: { code: 'BARIQ50' },
+    where: { code: 'WASHY50' },
     create: {
-      code: 'BARIQ50',
+      code: 'WASHY50',
       discountType: 'PERCENT',
       discountValue: 50,
       maxDiscountFils: 5_000,
@@ -345,15 +345,15 @@ async function main(): Promise<void> {
 
   // ── Staff & demo accounts (development only) ─────────────────────────────
   if (process.env.NODE_ENV !== 'production') {
-    const password = process.env.SEED_ADMIN_PASSWORD ?? 'ChangeMe!Bariq2026';
+    const password = process.env.SEED_ADMIN_PASSWORD ?? 'ChangeMe!Washy2026';
     const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
 
     await prisma.user.upsert({
-      where: { email: 'admin@bariq.jo' },
+      where: { email: 'admin@washywashy.jo' },
       create: {
         phone: '+962790000001',
-        email: 'admin@bariq.jo',
-        fullName: 'Bariq Admin',
+        email: 'admin@washywashy.jo',
+        fullName: 'Washy Washy Admin',
         role: 'SUPER_ADMIN',
         status: 'ACTIVE',
         locale: 'en',
@@ -364,10 +364,10 @@ async function main(): Promise<void> {
     });
 
     await prisma.user.upsert({
-      where: { email: 'dispatch@bariq.jo' },
+      where: { email: 'dispatch@washywashy.jo' },
       create: {
         phone: '+962790000002',
-        email: 'dispatch@bariq.jo',
+        email: 'dispatch@washywashy.jo',
         fullName: 'Night Dispatcher',
         role: 'DISPATCHER',
         status: 'ACTIVE',
@@ -413,7 +413,7 @@ async function main(): Promise<void> {
     }
 
     console.log('  ✓ staff and cleaner accounts');
-    console.log(`\n  Admin login: admin@bariq.jo / ${password}`);
+    console.log(`\n  Admin login: admin@washywashy.jo / ${password}`);
     console.log('  Customer OTP: set OTP_DEV_BYPASS_CODE in .env to skip SMS\n');
   }
 

@@ -70,7 +70,7 @@ export class PaymentsController {
     const result = await this.payments.confirmFromReturn(paymentId).catch(() => ({
       status: 'FAILED' as const,
     }));
-    const deepLink = `bariq://payment/${paymentId}?status=${result.status}`;
+    const deepLink = `washy://payment/${paymentId}?status=${result.status}`;
     res.header('Location', deepLink).status(302).send();
   }
 

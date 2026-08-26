@@ -25,3 +25,5 @@ uploads/
 **/android/key.properties
 **/*.jks
 **/*.keystore
+*.tsbuildinfo
+storage/

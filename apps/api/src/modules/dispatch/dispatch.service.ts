@@ -132,7 +132,7 @@ export class DispatchService {
   private rank(
     candidates: NearbyCleaner[],
     isNight: boolean,
-    zoneId: string | null,
+    _zoneId: string | null,
   ): Array<{ cleaner: NearbyCleaner; score: number }> {
     const weights = isNight ? DISPATCH_WEIGHTS_NIGHT : DISPATCH_WEIGHTS_DAY;
     const maxDistance = Math.max(...candidates.map((c) => c.distanceM), 1);

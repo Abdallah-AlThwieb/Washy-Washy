@@ -60,7 +60,7 @@ export class RefreshDto {
 }
 
 export class StaffLoginDto {
-  @ApiProperty({ example: 'ops@bariq.jo' })
+  @ApiProperty({ example: 'ops@washywashy.jo' })
   @IsEmail()
   email!: string;
 

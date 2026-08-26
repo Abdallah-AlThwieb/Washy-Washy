@@ -66,7 +66,7 @@ Future<void> main() async {
   runApp(
     ProviderScope(
       overrides: [firebaseReadyProvider.overrideWithValue(firebaseReady)],
-      child: const BariqApp(),
+      child: const WashyApp(),
     ),
   );
 }

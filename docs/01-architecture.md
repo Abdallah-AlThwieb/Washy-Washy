@@ -2,7 +2,7 @@
 
 ## The shape of the problem
 
-Bariq is a logistics business with an app attached, not an app with vans
+Washy Washy is a logistics business with an app attached, not an app with vans
 attached. Three constraints drive almost every technical decision:
 
 1. **A 400-litre tank is the binding constraint.** Not server capacity, not
@@ -27,7 +27,7 @@ attached. Three constraints drive almost every technical decision:
 | Cache / queues | **Redis + BullMQ** | Night route building, subscription billing, dunning, OTP rate limits, dispatch offer TTLs, distributed locks. |
 | Admin | **Next.js 15** | SSR dashboard with a live dispatcher map. |
 | Hosting | **Cloud Run + Cloud SQL + Memorystore** | Scales to zero between 06:00 and 08:00 when nothing is happening. No Kubernetes to operate for a team this size. |
-| Push | **Firebase Cloud Messaging** | Free at any volume Bariq will reach; both stores. |
+| Push | **Firebase Cloud Messaging** | Free at any volume Washy Washy will reach; both stores. |
 | Maps | **Google Maps Platform** | Best building-level coverage in Amman by a wide margin. |
 | Storage | **Cloud Storage** | Proof photos, private, signed-URL access only. |
 
@@ -53,7 +53,7 @@ so the conversion lives in exactly one place per adapter.
          └──────────────┬───────┴──────────────────────┘
                         │
               ┌─────────▼──────────┐
-              │   Bariq API        │   NestJS on Cloud Run
+              │   Washy Washy API        │   NestJS on Cloud Run
               │   ┌──────────────┐ │
               │   │ Guards       │ │   JWT → Roles → Rate limit
               │   ├──────────────┤ │

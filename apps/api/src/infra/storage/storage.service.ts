@@ -75,7 +75,7 @@ export class StorageService implements OnModuleInit {
   async putProofImage(
     buffer: Buffer,
     prefix: string,
-    originalMime: string,
+    _originalMime: string,
   ): Promise<StoredObject> {
     const pipeline = sharp(buffer, { failOn: 'error' })
       .rotate() // apply EXIF orientation, then discard the metadata

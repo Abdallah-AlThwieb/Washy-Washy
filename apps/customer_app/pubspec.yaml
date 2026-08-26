@@ -1,5 +1,5 @@
-name: bariq_customer
-description: Bariq — mobile car wash, wherever your car is parked.
+name: washy_customer
+description: Washy Washy — mobile car wash, wherever your car is parked.
 publish_to: 'none'
 
 # versionCode is the build number after the +. Google Play requires it to

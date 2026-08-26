@@ -19,7 +19,7 @@ export class SmsService {
 
   async sendOtp(phone: string, code: string): Promise<void> {
     // Arabic first — the majority of the Jordanian market reads Arabic by default.
-    const body = `رمز التحقق الخاص بك في بريق هو ${code}. لا تشاركه مع أحد.\nYour Bariq code is ${code}. Do not share it.`;
+    const body = `رمز التحقق الخاص بك في Washy Washy هو ${code}. لا تشاركه مع أحد.\nYour Washy Washy code is ${code}. Do not share it.`;
     await this.send(phone, body);
   }
 
@@ -33,7 +33,7 @@ export class SmsService {
     }
 
     const apiKey = this.config.get<string>('SMS_API_KEY');
-    const senderId = this.config.get<string>('SMS_SENDER_ID', 'BARIQ');
+    const senderId = this.config.get<string>('SMS_SENDER_ID', 'WASHYWASHY');
     if (!apiKey) {
       this.logger.error('SMS_API_KEY is not configured — message dropped');
       return;

@@ -43,7 +43,7 @@ const EnvSchema = z.object({
   OTP_DEV_BYPASS_CODE: z.string().optional(),
   SMS_PROVIDER: z.enum(['none', 'unifonic', 'twilio', 'infobip']).default('none'),
   SMS_API_KEY: z.string().optional(),
-  SMS_SENDER_ID: z.string().default('BARIQ'),
+  SMS_SENDER_ID: z.string().default('WASHYWASHY'),
 
   // ── Payments ─────────────────────────────────────────────────────────────
   /**
@@ -72,7 +72,7 @@ const EnvSchema = z.object({
 
   // ── Object storage (GCS in prod, MinIO locally) ──────────────────────────
   STORAGE_DRIVER: z.enum(['gcs', 's3', 'local']).default('local'),
-  STORAGE_BUCKET: z.string().default('bariq-proofs-dev'),
+  STORAGE_BUCKET: z.string().default('washy-proofs-dev'),
   STORAGE_ENDPOINT: z.string().optional(),
   STORAGE_ACCESS_KEY: z.string().optional(),
   STORAGE_SECRET_KEY: z.string().optional(),

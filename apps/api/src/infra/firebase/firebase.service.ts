@@ -16,7 +16,7 @@ export interface PushPayload {
 /**
  * Firebase Cloud Messaging.
  *
- * Chosen over a paid push provider because it is free at any volume Bariq will
+ * Chosen over a paid push provider because it is free at any volume Washy Washy will
  * reach, works on both stores, and the Cleaner app already needs Firebase for
  * Crashlytics.
  *
@@ -75,7 +75,7 @@ export class FirebaseService implements OnModuleInit {
         android: {
           priority: 'high',
           notification: {
-            channelId: payload.channelId ?? 'bariq_default',
+            channelId: payload.channelId ?? 'washy_default',
             sound: 'default',
             // Night completion notifications are quiet by design — nobody wants
             // a chime at 03:00 telling them their car is clean.
@@ -129,7 +129,7 @@ export class FirebaseService implements OnModuleInit {
           tokens: batch,
           notification: { title: payload.title, body: payload.body, imageUrl: payload.imageUrl },
           data: payload.data,
-          android: { priority: 'high', notification: { channelId: payload.channelId ?? 'bariq_default' } },
+          android: { priority: 'high', notification: { channelId: payload.channelId ?? 'washy_default' } },
         });
         successCount += response.successCount;
         response.responses.forEach((r, idx) => {

@@ -1,14 +1,15 @@
 {
-  "name": "@bariq/api",
+  "name": "@washy/api",
   "version": "1.0.0",
   "private": true,
-  "description": "Bariq API — NestJS + Fastify + Prisma + BullMQ",
+  "description": "Washy Washy API — NestJS + Fastify + Prisma + BullMQ",
   "main": "dist/main.js",
   "scripts": {
     "build": "nest build",
     "start": "node dist/main.js",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
+    "typecheck": "tsc --noEmit",
     "lint": "eslint \"src/**/*.ts\" --max-warnings 0",
     "test": "jest",
     "test:watch": "jest --watch",
@@ -43,6 +44,7 @@
     "@nestjs/throttler": "^6.2.1",
     "@nestjs/websockets": "^10.4.4",
     "@prisma/client": "^5.20.0",
+    "prisma": "^5.20.0",
     "argon2": "^0.41.1",
     "aws-sdk": "^2.1691.0",
     "bullmq": "^5.15.0",
@@ -77,18 +79,26 @@
     "@typescript-eslint/parser": "^8.8.0",
     "eslint": "^8.57.1",
     "jest": "^29.7.0",
-    "prisma": "^5.20.0",
+    "pino-pretty": "^11.3.0",
     "supertest": "^7.0.0",
     "ts-jest": "^29.2.5",
     "ts-node": "^10.9.2",
     "typescript": "^5.6.2"
   },
   "jest": {
-    "moduleFileExtensions": ["js", "json", "ts"],
+    "moduleFileExtensions": [
+      "js",
+      "json",
+      "ts"
+    ],
     "rootDir": "src",
     "testRegex": ".*\\.spec\\.ts$",
-    "transform": { "^.+\\.(t|j)s$": "ts-jest" },
-    "collectCoverageFrom": ["**/*.(t|j)s"],
+    "transform": {
+      "^.+\\.(t|j)s$": "ts-jest"
+    },
+    "collectCoverageFrom": [
+      "**/*.(t|j)s"
+    ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node",
     "moduleNameMapper": {

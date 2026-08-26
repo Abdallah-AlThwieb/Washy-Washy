@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+
 
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { RedisService } from '../../infra/redis/redis.service';
@@ -161,7 +161,7 @@ export class ZonesService {
       FROM bookings b
       JOIN service_packages sp ON sp.id = b.package_id
       WHERE b.zone_id = ${zoneId}::uuid
-        AND b.window = 'NIGHT'
+        AND b.time_window = 'NIGHT'
         AND b.status = 'SCHEDULED'
         AND b.night_route_id IS NULL
         AND b.scheduled_start >= ${windowStart}

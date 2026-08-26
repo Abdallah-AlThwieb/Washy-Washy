@@ -29,8 +29,8 @@ class ApiClient {
   final Dio _dio;
   final FlutterSecureStorage _storage;
 
-  static const _accessKey = 'bariq.access_token';
-  static const _refreshKey = 'bariq.refresh_token';
+  static const _accessKey = 'washy.access_token';
+  static const _refreshKey = 'washy.refresh_token';
 
   /// Set while a refresh is in flight so concurrent 401s wait rather than
   /// each firing their own refresh.

@@ -26,8 +26,8 @@ final localeProvider = StateProvider<Locale>((_) => Locale(AppConfig.locale));
 /// thing in the morning, and the product is literally about the night shift.
 final themeModeProvider = StateProvider<ThemeMode>((_) => ThemeMode.dark);
 
-class BariqApp extends ConsumerWidget {
-  const BariqApp({super.key});
+class WashyApp extends ConsumerWidget {
+  const WashyApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -36,7 +36,7 @@ class BariqApp extends ConsumerWidget {
     final router = ref.watch(routerProvider);
 
     return MaterialApp.router(
-      title: 'Bariq',
+      title: 'Washy Washy',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
@@ -50,7 +50,7 @@ class BariqApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       builder: (context, child) {
-        // Cap text scaling: Bariq's layouts stay usable up to 1.3x, beyond
+        // Cap text scaling: Washy Washy's layouts stay usable up to 1.3x, beyond
         // which the booking summary starts clipping on small devices.
         final scale = MediaQuery.textScalerOf(context).clamp(
           minScaleFactor: 0.9,

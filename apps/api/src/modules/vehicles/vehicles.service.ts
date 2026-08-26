@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { normalisePlate, plateRegion } from '../../common/utils/plate.util';
 
 import { PrismaService } from '../../infra/prisma/prisma.service';
 import { SIZE_CLASSES, SizeClass } from '../../common/business-rules';
@@ -24,7 +25,7 @@ export class VehiclesService {
   }
 
   async create(userId: string, dto: CreateVehicleDto) {
-    const plateNumber = this.normalisePlate(dto.plateNumber);
+    const plateNumber = normalisePlate(dto.plateNumber);
 
     const clash = await this.prisma.vehicle.findFirst({
       where: { ownerId: userId, plateNumber, deletedAt: null },
@@ -43,7 +44,7 @@ export class VehiclesService {
       data: {
         ownerId: userId,
         plateNumber,
-        plateRegion: dto.plateRegion ?? plateNumber.split('-')[0],
+        plateRegion: dto.plateRegion ?? plateRegion(plateNumber),
         make: dto.make.trim(),
         model: dto.model.trim(),
         year: dto.year,
@@ -67,7 +68,7 @@ export class VehiclesService {
     const vehicle = await this.prisma.vehicle.update({
       where: { id },
       data: {
-        ...(dto.plateNumber ? { plateNumber: this.normalisePlate(dto.plateNumber) } : {}),
+        ...(dto.plateNumber ? { plateNumber: normalisePlate(dto.plateNumber) } : {}),
         ...(dto.make ? { make: dto.make.trim() } : {}),
         ...(dto.model ? { model: dto.model.trim() } : {}),
         ...(dto.year !== undefined ? { year: dto.year } : {}),
@@ -100,31 +101,6 @@ export class VehiclesService {
     return { ok: true };
   }
 
-  /**
-   * Normalise a Jordanian plate to `REGION-NUMBER`.
-   * Jordanian plates are a 1–2 digit region code plus up to 6 digits, and
-   * customers type them every possible way.
-   */
-  private normalisePlate(input: string): string {
-    // Convert Arabic-Indic digits, which phone keyboards produce by default.
-    const latin = input.replace(/[٠-٩]/g, (d) =>
-      String(d.charCodeAt(0) - 0x0660),
-    );
-    const digits = latin.replace(/\D/g, '');
-
-    if (digits.length < 4 || digits.length > 8) {
-      throw new BadRequestException({
-        code: 'INVALID_PLATE',
-        message: 'Enter a valid plate number, for example 21-45678.',
-      });
-    }
-
-    // The trailing 5–6 digits are the serial; whatever precedes is the region.
-    const serialLength = Math.min(6, digits.length - 1);
-    const region = digits.slice(0, digits.length - serialLength);
-    const serial = digits.slice(digits.length - serialLength);
-    return `${region}-${serial}`;
-  }
 
   /**
    * Best-effort size classification.

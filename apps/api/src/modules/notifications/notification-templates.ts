@@ -1,7 +1,7 @@
 /**
  * Bilingual notification copy.
  *
- * Arabic is first-class, not a translation afterthought — most Bariq customers
+ * Arabic is first-class, not a translation afterthought — most Washy Washy customers
  * will read Arabic by default. Tone is deliberately warm and short; these land
  * on a lock screen, sometimes at 3 AM.
  */
@@ -73,7 +73,7 @@ export const TEMPLATES = {
     titleEn: 'Good morning ☀️ your car is clean',
     bodyAr: (v) => `غسلنا ${v.carLabel} ليلاً بينما كنت نائماً. الصور بالداخل.`,
     bodyEn: (v) => `We washed your ${v.carLabel} overnight while you slept. Photos inside.`,
-    channelId: 'bariq_night_quiet',
+    channelId: 'washy_night_quiet',
   },
 
   NIGHT_DEFERRED: {

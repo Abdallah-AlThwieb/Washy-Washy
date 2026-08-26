@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:bariq_customer/core/l10n/strings.dart';
+import 'package:washy_customer/core/l10n/strings.dart';
 
 void main() {
   group('money formatting', () {

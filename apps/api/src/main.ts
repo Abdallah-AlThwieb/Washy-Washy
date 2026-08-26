@@ -77,7 +77,7 @@ async function bootstrap(): Promise<void> {
   // Swagger is never exposed in production — the spec is published to Postman instead.
   if (config.NODE_ENV !== 'production') {
     const swaggerConfig = new DocumentBuilder()
-      .setTitle('Bariq API')
+      .setTitle('Washy Washy API')
       .setDescription('Mobile car wash platform for Jordan — customer, cleaner and admin surfaces.')
       .setVersion('1.0')
       .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' }, 'access-token')
@@ -98,7 +98,7 @@ async function bootstrap(): Promise<void> {
   app.enableShutdownHooks();
 
   await app.listen(config.PORT, '0.0.0.0');
-  Logger.log(`Bariq API listening on :${config.PORT} (${config.NODE_ENV})`, 'Bootstrap');
+  Logger.log(`Washy Washy API listening on :${config.PORT} (${config.NODE_ENV})`, 'Bootstrap');
 }
 
 void bootstrap().catch((err) => {

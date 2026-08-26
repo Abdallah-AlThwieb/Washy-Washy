@@ -1,5 +1,5 @@
 /**
- * Money in Bariq is always an integer count of FILS.
+ * Money in Washy Washy is always an integer count of FILS.
  * 1 JOD = 1000 fils. Floating point never touches a price.
  */
 
