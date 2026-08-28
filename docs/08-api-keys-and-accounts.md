@@ -34,34 +34,65 @@ Two apps get published from one account:
 > and it will still likely be rejected for a consumer listing. Keep it on a
 > closed track distributed to your staff — that is both easier and correct.
 
-### 1.2 Payment gateway — HyperPay
+### 1.2 Payment gateway
 | | |
 |---|---|
-| **Where** | https://www.hyperpay.com — ask for the Jordan entity |
-| **Time** | 2–4 weeks (bank underwriting) |
-| **Needs** | Commercial registration, national ID of owners, bank account, expected monthly volume |
+| **Recommended** | PayTabs Jordan — https://merchant.paytabs.com |
+| **Alternative** | MEPS PAY (https://www.mepspay.com), the CBJ-licensed local acquirer PayTabs itself routes through |
+| **Time** | Days once your documents are in order; weeks if the company registration is not |
+| **Needs** | Commercial registration, owner ID/passport, bank certificate showing account title and IBAN, a live website |
 
 **This is the long pole. Start it first.**
+
+> **You cannot do this as an individual.** Every card acquirer in Jordan — and
+> everywhere else — onboards a *registered entity*, not a person. A commercial
+> registration (سجل تجاري) and a business bank account in the same name are
+> hard prerequisites, and no amount of paperwork elsewhere substitutes for
+> them. If you do not have them yet, that registration is the real critical
+> path for this project, not the gateway choice.
 
 > **Correction to the original brief:** Stripe does not operate in Jordan and
 > cannot settle JOD to a Jordanian entity. The code has a `STRIPE_SANDBOX`
 > adapter for local testing only, and the API *refuses to boot in production*
-> if you set Stripe as the primary provider. HyperPay is the realistic choice:
-> it fronts most Jordanian acquiring banks, settles JOD, and gives you Apple
-> Pay, 3-D Secure 2 and card tokenisation for recurring billing in one
-> integration.
+> if you set Stripe as the primary provider.
 
-Ask HyperPay specifically for:
+**On HyperPay.** Their self-service signup is built around Saudi Arabia and
+asks for a KSA mobile number and a KSA-shaped company identity, which is why it
+is a dead end from Jordan. They do serve Jordan, but only through a sales
+conversation with the regional team rather than the web form. Given PayTabs
+onboards Jordan directly, is already integrated with MEPS' local rails, and
+settles JOD, there is no reason to fight the HyperPay form.
+
+**The website requirement.** A gateway's activation team opens your site before
+approving you and checks for a service description, pricing in JOD, terms and
+conditions, a refund/cancellation policy, a privacy policy, a delivery
+timeframe, a corporate address, and a support email **on your own domain**
+(a Gmail address is a common rejection). All of that is built and ready in
+[`apps/website/`](../apps/website/README.md) — fill in `assets/company.js` and
+deploy it.
+
+Whichever provider you sign with, ask specifically for:
 - **Recurring / standing-instruction (MIT)** enabled — without it monthly
   subscriptions cannot auto-charge and every renewal needs the customer present.
-- **Apple Pay** entity id (a separate `entityId` from the card one).
-- Webhook decryption key.
+- **Apple Pay** enabled (usually a separate identifier from the card one).
+- The **webhook signing or decryption key**, and which header carries it.
+- Confirmation that settlement is **JOD into a Jordanian account**.
+
+The payment layer is an adapter interface, so a new provider is a new file
+next to `hyperpay.provider.ts` — nothing in booking, wallet or subscription
+logic changes. Two things to check on day one, because they are where the
+money bugs live:
+
+1. **Amount format.** JOD has *three* decimals. A gateway expecting `"12.50"`
+   when the amount is `"12.500"` silently charges a tenth of the total.
+2. **Webhook verification.** Reject before reading any field — an unverified
+   webhook is an attacker asserting that a payment succeeded.
 
 ```
-HYPERPAY_ENTITY_ID=
-HYPERPAY_ACCESS_TOKEN=
-HYPERPAY_WEBHOOK_SECRET=
-HYPERPAY_BASE_URL=https://oppwa.com          # test: https://eu-test.oppwa.com
+PAYMENT_PRIMARY_PROVIDER=PAYTABS
+PAYTABS_PROFILE_ID=
+PAYTABS_SERVER_KEY=
+PAYTABS_REGION=JOR
 ```
 
 ### 1.3 SMS gateway (OTP delivery)
@@ -201,16 +232,20 @@ Store it in Secret Manager and nowhere else.
 The dependencies between these matter more than the list itself:
 
 ```
+Week 0  └─ Commercial registration + business bank account
+                                                 ← EVERYTHING below waits on this
+
 Week 1  ├─ Google Play organisation account      (blocks everything downstream)
-        ├─ HyperPay application                  ← longest lead time, start now
+        ├─ Domain + support@yourdomain email     (the gateway checks both)
+        ├─ Deploy apps/website, fill company.js  (the gateway reads it)
+        ├─ PayTabs merchant application          ← start the moment the CR exists
         └─ Google Cloud project + billing alert
 
 Week 2  ├─ SMS gateway + WASHYWASHY sender-ID with the TRC
-        ├─ Firebase apps + config files
-        └─ Domain registration
+        └─ Firebase apps + config files
 
 Week 3  ├─ Apple Developer (if doing iOS)
-        ├─ Privacy policy + terms drafted
+        ├─ Lawyer reviews the terms / privacy / refund pages
         └─ Deploy to staging, run the full flow on real devices
 
 Week 4  └─ Play internal testing track, then closed beta in one Amman zone

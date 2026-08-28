@@ -115,7 +115,7 @@ homes indefinitely.
 
 ```bash
 for name in database-url redis-url jwt-access jwt-refresh field-key \
-            hash-pepper hyperpay-entity hyperpay-token hyperpay-webhook \
+            hash-pepper gateway-merchant-id gateway-api-key gateway-webhook \
             sms-key firebase-sa maps-server-key; do
   gcloud secrets create "washy-$name" --replication-policy=automatic
 done

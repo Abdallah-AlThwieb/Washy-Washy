@@ -10,6 +10,7 @@ apps/
   customer_app/   Flutter                          iOS + Android
   cleaner_app/    Flutter                          technician / van app
   admin/          Next.js 15                       dispatcher + analytics
+  website/        static HTML                      public site + legal pages
 docs/                                              architecture, rules, keys
 infra/                                             Terraform, GCS lifecycle
 ```
@@ -85,9 +86,10 @@ the cleaner's screen, and a booking is refused without it.
 
 **3. Stripe does not work in Jordan.** *(This corrects the original brief.)*
 Stripe cannot settle JOD to a Jordanian entity. The payment layer is an adapter
-interface with **HyperPay** as the production acquirer — it fronts most
-Jordanian acquiring banks and gives you Apple Pay, 3-D Secure 2 and card
-tokenisation in one integration — plus wallet, cash, and Zain Cash adapters.
+interface — `IPaymentProvider` with wallet, cash and Zain Cash implementations
+alongside the card acquirer — so the acquirer is a single file, not a rewrite.
+**PayTabs Jordan** is the current recommendation; it settles JOD, rides MEPS'
+local rails, and unlike HyperPay it onboards Jordan through the normal signup.
 The API *refuses to boot in production* with Stripe as the primary provider.
 
 There is a fourth that runs through all of it: **the binding constraint is a
@@ -118,7 +120,7 @@ vehicle creation, slot availability across all four windows, priced quotes for
 day and night, booking creation, cleaner shift start, staff password login and
 the admin analytics queries.
 
-**Not yet exercised:** a real card payment (needs HyperPay credentials), the
+**Not yet exercised:** a real card payment (needs live gateway credentials), the
 21:00 night-route build against a realistic job volume, push delivery (needs a
 Firebase service account), and either mobile app on a physical device.
 
@@ -135,7 +137,8 @@ Firebase service account), and either mobile app on a physical device.
 | [User journeys](docs/05-user-journeys.md) | Annotated wireframes for all three apps |
 | [Security](docs/06-security.md) | Auth, encryption, PCI scope, PDPL erasure, known gaps |
 | [Deployment](docs/07-deployment.md) | GCP setup, release flow, Play Console declarations, costs |
-| **[What I need from you](docs/08-api-keys-and-accounts.md)** | **Accounts, API keys, approvals — start with HyperPay, it has the longest lead time** |
+| [Public site](apps/website/README.md) | The legal pages a payment gateway checks before it activates your account |
+| **[What I need from you](docs/08-api-keys-and-accounts.md)** | **Accounts, API keys, approvals — start with the payment gateway, it has the longest lead time** |
 
 ---
 
@@ -151,14 +154,21 @@ lives in exactly one place per adapter.
 
 ## Immediate next steps
 
-1. Read [`docs/08-api-keys-and-accounts.md`](docs/08-api-keys-and-accounts.md)
-   and start the **payment-gateway application today** — 2-4 weeks of bank
-   underwriting is the critical path for everything else. HyperPay is what the
-   code targets; any CBJ-licensed acquirer drops into the same adapter.
-2. Redraw the zone polygons properly in the admin dashboard. The seeded ones are
+1. **Register the company.** No card acquirer anywhere onboards an individual —
+   a commercial registration (سجل تجاري) and a business bank account in the same
+   name are hard prerequisites, and every other item here waits behind them.
+2. Fill in [`apps/website/assets/company.js`](apps/website/assets/company.js) and
+   deploy [`apps/website/`](apps/website/README.md). The gateway's activation
+   team opens your site and checks for the terms, refund and privacy pages, a
+   corporate address and a support email on your own domain before they approve
+   you. Every page shows a red banner until the placeholders are filled.
+3. Apply to **PayTabs Jordan** — see
+   [`docs/08-api-keys-and-accounts.md`](docs/08-api-keys-and-accounts.md).
+   Whatever provider you sign with drops into the same adapter interface.
+4. Redraw the zone polygons properly in the admin dashboard. The seeded ones are
    bounding boxes around real Amman districts — fine to develop against, but a
    box around Abdoun includes streets you may not want to serve.
-3. Validate the pricing. 5-17 JOD per wash and 24/58 JOD monthly plans are my
+5. Validate the pricing. 5-17 JOD per wash and 24/58 JOD monthly plans are my
    estimate of the market, not researched fact.
-4. Change the seeded staff password before anyone else can reach the dashboard,
+6. Change the seeded staff password before anyone else can reach the dashboard,
    and turn on TOTP for it.
