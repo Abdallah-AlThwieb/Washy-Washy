@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Washy Washy">
+  <title>Washy Washy</title>
+  <!-- One squeegee sweep across a tile: a blade pivoting from the lower corner
+       with two fading arcs trailing it. Strokes only, so it survives being a
+       16px favicon, a one-colour embroidery, and vinyl on the side of a van.
+       Authored on the same 64x64 grid as the Flutter WashyMark painter. -->
+  <rect x=".8" y=".8" width="62.4" height="62.4" rx="15" fill="#2E2A22" stroke="#3A342A" stroke-width="1.6"/>
+  <path d="M22.8 21.2 A 34 34 0 0 1 47.3 46.9" fill="none" stroke="#C9A961" stroke-width="2" stroke-linecap="round" opacity=".5"/>
+  <path d="M20.2 30.8 A 24 24 0 0 1 37.5 49" fill="none" stroke="#C9A961" stroke-width="2" stroke-linecap="round" opacity=".3"/>
+  <path d="M16.6 51.4 L 41.4 26.6" stroke="#EDE7DA" stroke-width="5.4" stroke-linecap="round"/>
+  <circle cx="14.6" cy="53.4" r="3.4" fill="#C9A961"/>
+</svg>

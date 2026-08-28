@@ -10,6 +10,7 @@ refunds.html    Cancellation & Refund Policy
 privacy.html    Privacy Policy
 assets/
   company.js    ← the only file you edit
+  logo.svg      the mark, also the favicon
   site.css
   site.js
 ```

@@ -22,9 +22,15 @@ import 'features/locations/pin_location_screen.dart';
 /// flips text direction in one go.
 final localeProvider = StateProvider<Locale>((_) => Locale(AppConfig.locale));
 
-/// Theme mode. Defaults to dark: most sessions are late at night or first
-/// thing in the morning, and the product is literally about the night shift.
-final themeModeProvider = StateProvider<ThemeMode>((_) => ThemeMode.dark);
+/// Theme mode. Follows the device.
+///
+/// The brand *is* the light one — a matte limestone tile — so forcing dark
+/// would mean most customers never see it. But a booking is often made in bed
+/// at 1 AM, and anyone who cares about that has already set their phone to
+/// dark, which the espresso theme then answers. Letting the device decide
+/// serves both without guessing; the provider stays writable so a preference
+/// toggle can override it.
+final themeModeProvider = StateProvider<ThemeMode>((_) => ThemeMode.system);
 
 class WashyApp extends ConsumerWidget {
   const WashyApp({super.key});

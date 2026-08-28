@@ -6,37 +6,55 @@
  * mirrored, not a second one to keep in sync.
  * ======================================================================== */
 
+/* Matte tile, warm neutral, gold. The same tokens the two Flutter apps and the
+   dashboard are built from — see `customer_app/lib/core/theme/app_theme.dart`.
+   Nothing here glows or gradients: a matte brand that needs a gradient to look
+   good is not actually matte. */
 :root {
-  --bg: #ffffff;
-  --bg-soft: #f5f7fa;
-  --bg-card: #ffffff;
-  --border: #e2e8f0;
-  --text: #0f1729;
-  --text-dim: #56637a;
-  --brand: #0e8fbf;
-  --brand-ink: #06617f;
-  --night: #6d5cd6;
-  --danger: #b42318;
-  --danger-bg: #fef3f2;
-  --shadow: 0 1px 2px rgba(15, 23, 41, .06), 0 8px 24px rgba(15, 23, 41, .05);
-  --radius: 14px;
+  --bg: #f4efe6;        /* bone   */
+  --bg-soft: #eae3d7;   /* tile   */
+  --bg-card: #fbf8f3;   /* chalk  */
+  --border: #cfc5b3;    /* greige */
+  --text: #2a2622;
+  --text-dim: #6b6459;
+
+  /* Gold that can carry text. The brighter #a88742 measures 2.7:1 on tile and
+     fails outright, so it is confined to rules and the mark; this one is 4.8:1
+     and passes AA. */
+  --brand: #a88742;
+  --brand-ink: #7a5f26;
+  --night: #7a5f26;
+
+  --danger: #9e4a3c;
+  --danger-bg: #f7e9e5;
+
+  /* Matte does not cast a soft blurred glow. One hairline shadow, barely there,
+     and the borders do the rest. */
+  --shadow: 0 1px 0 rgba(42, 38, 34, .07);
+  --radius: 4px;
   --maxw: 1080px;
+
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0b1220;
-    --bg-soft: #101a2e;
-    --bg-card: #141e32;
-    --border: #24314c;
-    --text: #eaf0fb;
-    --text-dim: #97a3bb;
-    --brand: #2bc4f3;
-    --brand-ink: #7ad9fb;
-    --night: #8b7cf6;
-    --danger: #ff9b91;
-    --danger-bg: #3a1714;
-    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 28px rgba(0, 0, 0, .35);
+    --bg: #1a1815;      /* espresso */
+    --bg-soft: #232019;
+    --bg-card: #2e2a22;
+    --border: #3a342a;
+    --text: #ede7da;
+    --text-dim: #8e8a83;
+
+    /* Inverted: on espresso the lit gold is the readable one at 7.9:1, and the
+       gold ink that works on tile drops to 2.9:1 here. */
+    --brand: #a88742;
+    --brand-ink: #c9a961;
+    --night: #c9a961;
+
+    --danger: #c2695a;
+    --danger-bg: #3a211c;
+    --shadow: 0 1px 0 rgba(0, 0, 0, .35);
   }
 }
 
@@ -48,11 +66,34 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 16px/1.7 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font: 16px/1.7 "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  position: relative;
 }
 
+/* The variation that makes it a tile rather than a flat fill: a warm highlight
+   bleeding from one corner, a cool grey settling into the other, and a fine
+   grain over the top in multiply. Roughly 4–7% — felt, not seen. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image: var(--grain);
+  opacity: .05;
+  mix-blend-mode: multiply;
+}
+@media (prefers-color-scheme: dark) {
+  body::before { opacity: .10; mix-blend-mode: normal; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  body::before { display: none; }
+}
+body > * { position: relative; z-index: 1; }
+
+/* One family covers both scripts, so switching locale changes direction
+   without changing the colour of the page. */
 html[lang="ar"] body {
-  font-family: system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Naskh Arabic", "Arabic Typesetting", sans-serif;
   line-height: 1.9;
 }
 
@@ -82,7 +123,7 @@ a:hover { text-decoration-thickness: 2px; }
 }
 #placeholder-warning.show { display: block; }
 #placeholder-warning code {
-  background: rgba(180, 35, 24, .1);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
   padding: 1px 5px;
   border-radius: 4px;
   font-weight: 500;
@@ -94,8 +135,10 @@ header.site {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(10px);
+  /* Solid, not a frosted blur. Backdrop blur is the single most recognisable
+     tic of the look this identity exists to get away from, and a matte surface
+     does not become translucent when something scrolls under it. */
+  background: var(--bg);
   border-block-end: 1px solid var(--border);
 }
 header.site .wrap {
@@ -106,9 +149,8 @@ header.site .wrap {
   flex-wrap: wrap;
 }
 .brand {
-  font-weight: 800;
-  font-size: 19px;
-  letter-spacing: -.02em;
+  font-weight: 700;
+  font-size: 22px;
   color: var(--text);
   text-decoration: none;
   display: flex;
@@ -116,10 +158,11 @@ header.site .wrap {
   gap: 9px;
   white-space: nowrap;
 }
-.brand .dot {
-  width: 11px; height: 11px; border-radius: 50%;
-  background: var(--brand);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 18%, transparent);
+.brand .mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 5px;
+  flex: none;
 }
 nav.site { display: flex; gap: 22px; flex-wrap: wrap; margin-inline-start: auto; align-items: center; }
 nav.site a { color: var(--text-dim); text-decoration: none; font-size: 15px; font-weight: 500; }
@@ -143,9 +186,18 @@ nav.site a:hover, nav.site a[aria-current="page"] { color: var(--text); }
 section { padding-block: 64px; }
 section.alt { background: var(--bg-soft); border-block: 1px solid var(--border); }
 
-h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.15; letter-spacing: -.03em; margin: 0 0 18px; }
-h2 { font-size: clamp(22px, 3vw, 30px); line-height: 1.25; letter-spacing: -.02em; margin: 0 0 20px; }
-h3 { font-size: 18px; margin: 32px 0 10px; letter-spacing: -.01em; }
+/* Amiri carries the brand and every figure — an Arabic naskh face with real
+   heritage rather than a Latin font that happens to ship Arabic glyphs. It is a
+   serif, so the tight negative tracking a grotesque wants would close it up. */
+h1, h2, h3, .brand, .price, .num {
+  font-family: Amiri, Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  font-feature-settings: "tnum";
+}
+
+h1 { font-size: clamp(32px, 5vw, 50px); line-height: 1.2; margin: 0 0 18px; }
+h2 { font-size: clamp(24px, 3vw, 33px); line-height: 1.3; margin: 0 0 20px; }
+h3 { font-size: 20px; margin: 32px 0 10px; }
 p  { margin: 0 0 16px; }
 .lede { font-size: 19px; color: var(--text-dim); max-width: 62ch; }
 
@@ -265,7 +317,7 @@ footer.site a:hover { color: var(--brand-ink); text-decoration: underline; }
 .schemes span {
   border: 1px solid var(--border);
   background: var(--bg-card);
-  border-radius: 7px;
+  border-radius: var(--radius);
   padding: 7px 12px;
   font-size: 12px;
   font-weight: 800;

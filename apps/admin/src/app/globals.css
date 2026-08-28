@@ -6,16 +6,54 @@
  * The dashboard is dark-only. It runs on an ops-room screen that is often
  * looked at all night, and it shares a palette with the Cleaner app so a
  * dispatcher moving between the two is not looking at two different products.
+ *
+ * The palette is matte: espresso and card brown out of the warm neutral family,
+ * antique gold as the only accent. No glow, no gradient, no soft drop shadow —
+ * hairlines carry the structure instead.
  */
 :root {
   color-scheme: dark;
 }
 
 body {
-  @apply bg-surface text-white antialiased;
+  @apply bg-surface text-parchment antialiased;
 }
 
+/* The brand and every figure. Tabular so a number does not change width as it
+   ticks — a dispatch board is mostly counters, and jitter reads as noise. */
+.font-brand,
+h1,
+h2 {
+  font-family: theme('fontFamily.brand');
+  font-feature-settings: 'tnum';
+}
+
+/* Espresso is warm, so a neutral-grey scrollbar reads blue against it. */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { @apply bg-surface; }
-::-webkit-scrollbar-thumb { @apply rounded bg-white/15; }
-::-webkit-scrollbar-thumb:hover { @apply bg-white/25; }
+::-webkit-scrollbar-thumb { @apply rounded bg-surface-edge; }
+::-webkit-scrollbar-thumb:hover { @apply bg-slate; }
+
+::selection {
+  background: theme('colors.gold.DEFAULT');
+  color: theme('colors.surface.DEFAULT');
+}
+
+/* A matte surface still needs *some* tonal variation or it reads as a flat
+   fill. This is the same treatment as the apps and the website: a warm
+   highlight in one corner, a cool grey settling into the other, at an opacity
+   you feel rather than see. */
+.matte {
+  position: relative;
+  isolation: isolate;
+}
+.matte::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(120% 90% at 12% 8%, rgba(237, 231, 218, .05), transparent 60%),
+    radial-gradient(100% 80% at 88% 92%, rgba(0, 0, 0, .22), transparent 62%);
+}

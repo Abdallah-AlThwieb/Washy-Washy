@@ -175,7 +175,7 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: CleanerTheme.danger.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(CleanerTheme.radius),
                 ),
                 child: Text(_error!, style: const TextStyle(color: CleanerTheme.danger)),
               ),
@@ -280,7 +280,7 @@ class _ShiftToggle extends StatelessWidget {
         color: onShift
             ? CleanerTheme.success.withValues(alpha: 0.14)
             : theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(CleanerTheme.radius),
         border: Border.all(
           color: onShift ? CleanerTheme.success : theme.colorScheme.outline,
         ),
@@ -328,7 +328,7 @@ class _ShiftToggle extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             ClipRRect(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(CleanerTheme.radius),
               child: LinearProgressIndicator(
                 value: waterPct,
                 minHeight: 7,
@@ -365,7 +365,7 @@ class _OfferCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: CleanerTheme.accent.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(CleanerTheme.radius),
         border: Border.all(color: CleanerTheme.accent),
       ),
       child: Column(
@@ -381,11 +381,11 @@ class _OfferCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                 decoration: BoxDecoration(
                   color: secondsLeft < 15 ? CleanerTheme.danger : CleanerTheme.accent,
-                  borderRadius: BorderRadius.circular(9),
+                  borderRadius: BorderRadius.circular(CleanerTheme.radius),
                 ),
                 child: Text('${secondsLeft}s',
                     style: const TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
+                        color: CleanerTheme.espresso, fontWeight: FontWeight.w700, fontSize: 12)),
               ),
             ],
           ),
@@ -435,12 +435,12 @@ class _JobCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(CleanerTheme.radius),
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: theme.colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(CleanerTheme.radius),
           ),
           child: Row(
             children: [
@@ -451,7 +451,7 @@ class _JobCard extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: CleanerTheme.accent.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(11),
+                    borderRadius: BorderRadius.circular(CleanerTheme.radius),
                   ),
                   child: Text('$sequence',
                       style: theme.textTheme.titleMedium?.copyWith(color: CleanerTheme.accent)),
@@ -498,21 +498,19 @@ class _NightRouteCard extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(18),
+      // Flat card brown with a gold hairline. The identity is matte, so the
+      // night route does not get a gradient — it gets the accent.
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF1B2A4A), Color(0xFF2E2450)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFF8B7CF6).withValues(alpha: 0.5)),
+        color: CleanerTheme.card,
+        borderRadius: BorderRadius.circular(CleanerTheme.radius),
+        border: Border.all(color: CleanerTheme.gold),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.bedtime_outlined, color: Color(0xFF8B7CF6)),
+              const Icon(Icons.bedtime_outlined, color: CleanerTheme.nightAccent),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(route['code']?.toString() ?? 'Night route',
@@ -523,12 +521,12 @@ class _NightRouteCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           ClipRRect(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(CleanerTheme.radius),
             child: LinearProgressIndicator(
               value: planned == 0 ? 0 : completed / planned,
               minHeight: 7,
-              color: const Color(0xFF8B7CF6),
-              backgroundColor: Colors.white.withValues(alpha: 0.15),
+              color: CleanerTheme.nightAccent,
+              backgroundColor: CleanerTheme.edge,
             ),
           ),
           if (windowEnd != null) ...[

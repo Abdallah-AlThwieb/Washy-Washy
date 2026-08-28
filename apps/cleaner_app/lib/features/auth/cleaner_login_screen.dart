@@ -105,7 +105,7 @@ class _CleanerLoginScreenState extends ConsumerState<CleanerLoginScreen> {
                 height: 64,
                 decoration: BoxDecoration(
                   color: CleanerTheme.accent,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(CleanerTheme.radius),
                 ),
                 child: const Icon(Icons.local_shipping_outlined, color: Colors.white, size: 32),
               ),
@@ -152,10 +152,10 @@ class _CleanerLoginScreenState extends ConsumerState<CleanerLoginScreen> {
               FilledButton(
                 onPressed: _busy ? null : (atCodeStep ? _verify : _sendCode),
                 child: _busy
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 22,
                         height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Theme.of(context).colorScheme.onPrimary),
                       )
                     : Text(atCodeStep ? 'Sign in' : 'Send code'),
               ),

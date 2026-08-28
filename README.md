@@ -57,7 +57,7 @@ detection, a booking state machine with declared transitions, dual dispatch
 freeze rule, a pluggable payment layer, double-entry wallet, proof-of-completion
 pipeline, and an audited admin surface.
 
-**Customer app** — Arabic-first, RTL, dark by default. Five-step booking flow,
+**Customer app** — Arabic-first, RTL, follows the device theme. Five-step booking flow,
 live tracking over Socket.IO with polling fallback, subscription management with
 a live freeze countdown, before/after photo gallery.
 
@@ -137,6 +137,7 @@ Firebase service account), and either mobile app on a physical device.
 | [User journeys](docs/05-user-journeys.md) | Annotated wireframes for all three apps |
 | [Security](docs/06-security.md) | Auth, encryption, PCI scope, PDPL erasure, known gaps |
 | [Deployment](docs/07-deployment.md) | GCP setup, release flow, Play Console declarations, costs |
+| [Design system](docs/design-system.html) | The matte palette, the mark, the type, and the contrast rules that constrain them |
 | [Public site](apps/website/README.md) | The legal pages a payment gateway checks before it activates your account |
 | **[What I need from you](docs/08-api-keys-and-accounts.md)** | **Accounts, API keys, approvals — start with the payment gateway, it has the longest lead time** |
 

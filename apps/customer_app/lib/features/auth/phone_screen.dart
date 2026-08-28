@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/l10n/strings.dart';
 import '../../core/network/api_exception.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/widgets/washy_mark.dart';
 import 'auth_controller.dart';
 
 /// Phone entry.
@@ -87,20 +87,8 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
             children: [
               const Spacer(flex: 2),
 
-              // Brand mark. A gleam over a night-blue field.
-              Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [AppTheme.brandPrimary, AppTheme.nightAccent],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(22),
-                ),
-                child: const Icon(Icons.auto_awesome, color: Colors.white, size: 36),
-              ),
+              // Brand mark: one squeegee sweep across a tile.
+              const WashyMark(size: 72),
               const SizedBox(height: 28),
 
               Text(s.appName, style: theme.textTheme.displaySmall),
@@ -151,10 +139,15 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
               FilledButton(
                 onPressed: _isValid && !_busy ? _submit : null,
                 child: _busy
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 22,
                         height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                        // Not white: in dark mode the button is gold, and a
+                        // white spinner on gold is barely visible.
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: theme.colorScheme.onPrimary,
+                        ),
                       )
                     : Text(s.sendCode),
               ),

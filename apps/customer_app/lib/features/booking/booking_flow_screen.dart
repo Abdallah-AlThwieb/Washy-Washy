@@ -280,10 +280,10 @@ class _BookingFlowScreenState extends ConsumerState<BookingFlowScreen> {
                         ? _confirm
                         : () => _goTo(_step + 1),
                 child: _submitting
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 22,
                         height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Theme.of(context).colorScheme.onPrimary),
                       )
                     : Text(_step == _stepCount - 1 ? s.confirm : s.next),
               ),

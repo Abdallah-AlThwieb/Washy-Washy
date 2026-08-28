@@ -108,7 +108,7 @@ class _BookTab extends ConsumerWidget {
                     icon: Icons.calendar_month_outlined,
                     title: s.monthlyPlan,
                     subtitle: s.isArabic ? 'وفّر حتى ١٥٪' : 'Save up to 15%',
-                    accent: AppTheme.brandAccent,
+                    accent: AppTheme.goldOn(Theme.of(context).brightness),
                     onTap: () => context.push('/plans'),
                   ),
                 ),
@@ -137,17 +137,16 @@ class _NightHeroCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppTheme.radius),
         child: Container(
           padding: const EdgeInsets.all(20),
+          // Espresso in both themes: the night panel is a window onto the night
+          // shift, so it stays dark even when the app around it is on tile.
+          // Flat, not a gradient — the identity is matte.
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF1B2A4A), Color(0xFF2E2450)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: AppTheme.nightAccent.withValues(alpha: 0.4)),
+            color: AppTheme.surfaceDark,
+            borderRadius: BorderRadius.circular(AppTheme.radius),
+            border: Border.all(color: AppTheme.gold),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -157,32 +156,32 @@ class _NightHeroCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: AppTheme.nightAccent,
-                      borderRadius: BorderRadius.circular(9),
+                      color: AppTheme.goldLit,
+                      borderRadius: BorderRadius.circular(AppTheme.radius),
                     ),
                     child: Text(
                       s.nightBadge,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: Colors.white,
+                        color: AppTheme.espresso,
                         fontWeight: FontWeight.w700,
                         fontSize: 11,
                       ),
                     ),
                   ),
                   const Spacer(),
-                  const Icon(Icons.bedtime_outlined, color: AppTheme.nightAccent, size: 26),
+                  const Icon(Icons.bedtime_outlined, color: AppTheme.goldLit, size: 26),
                 ],
               ),
               const SizedBox(height: 14),
               Text(
                 s.nightRange,
-                style: theme.textTheme.headlineSmall?.copyWith(color: Colors.white),
+                style: theme.textTheme.headlineSmall?.copyWith(color: AppTheme.darkText),
               ),
               const SizedBox(height: 6),
               Text(
                 s.nightPitch,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: Colors.white.withValues(alpha: 0.78),
+                  color: AppTheme.slate,
                 ),
               ),
               const SizedBox(height: 16),
@@ -190,10 +189,10 @@ class _NightHeroCard extends StatelessWidget {
                 children: [
                   Text(
                     s.bookAWash,
-                    style: theme.textTheme.labelLarge?.copyWith(color: AppTheme.brandPrimary),
+                    style: theme.textTheme.labelLarge?.copyWith(color: AppTheme.goldLit),
                   ),
                   const SizedBox(width: 6),
-                  const Icon(Icons.arrow_forward, size: 18, color: AppTheme.brandPrimary),
+                  const Icon(Icons.arrow_forward, size: 18, color: AppTheme.goldLit),
                 ],
               ),
             ],
@@ -228,12 +227,12 @@ class _ActionCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppTheme.radius),
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: theme.colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppTheme.radius),
             border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.6)),
           ),
           child: Column(
@@ -370,12 +369,12 @@ class _BookingTile extends StatelessWidget {
               ? '/track/${booking.trackingToken}'
               : '/bookings/${booking.id}',
         ),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppTheme.radius),
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: theme.colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppTheme.radius),
             border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.6)),
           ),
           child: Row(
@@ -385,7 +384,7 @@ class _BookingTile extends StatelessWidget {
                 height: 46,
                 decoration: BoxDecoration(
                   color: accent.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(AppTheme.radius),
                 ),
                 child: Icon(booking.window.icon, color: accent, size: 22),
               ),
@@ -424,14 +423,21 @@ class _StatusChip extends StatelessWidget {
     final s = S.of(context);
     final theme = Theme.of(context);
 
+    // Gold marks what is happening *now*, olive what is done, amber what needs
+    // the customer, and a plain neutral what is merely booked. Both accents are
+    // resolved against the current brightness because no single gold is legible
+    // on tile and espresso alike.
+    final live = AppTheme.goldOn(theme.brightness);
+    final booked = AppTheme.neutralOn(theme.brightness);
+
     final (label, colour) = switch (status) {
       BookingStatus.completed => (s.washComplete, AppTheme.success),
-      BookingStatus.enRoute => (s.cleanerOnTheWay, AppTheme.brandPrimary),
-      BookingStatus.arrived => (s.cleanerArrived, AppTheme.brandPrimary),
-      BookingStatus.inProgress => (s.washInProgress, AppTheme.brandPrimary),
-      BookingStatus.scheduled => (s.isArabic ? 'مؤكد' : 'Confirmed', AppTheme.brandAccent),
+      BookingStatus.enRoute => (s.cleanerOnTheWay, live),
+      BookingStatus.arrived => (s.cleanerArrived, live),
+      BookingStatus.inProgress => (s.washInProgress, live),
+      BookingStatus.scheduled => (s.isArabic ? 'مؤكد' : 'Confirmed', booked),
       BookingStatus.dispatching => (s.isArabic ? 'جاري التعيين' : 'Finding a van', AppTheme.warning),
-      BookingStatus.assigned => (s.isArabic ? 'تم التعيين' : 'Assigned', AppTheme.brandAccent),
+      BookingStatus.assigned => (s.isArabic ? 'تم التعيين' : 'Assigned', booked),
       BookingStatus.draft ||
       BookingStatus.pendingPayment =>
         (s.isArabic ? 'بانتظار الدفع' : 'Unpaid', AppTheme.warning),
@@ -442,7 +448,7 @@ class _StatusChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: colour.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppTheme.radius),
       ),
       child: Text(
         label,
@@ -474,7 +480,7 @@ class _AccountTab extends ConsumerWidget {
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               color: theme.colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(AppTheme.radius),
             ),
             child: Row(
               children: [

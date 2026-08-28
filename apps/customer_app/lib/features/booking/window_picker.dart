@@ -254,7 +254,7 @@ class _WindowTile extends StatelessWidget {
                               child: Text(
                                 s.nightBadge,
                                 style: theme.textTheme.bodySmall?.copyWith(
-                                  color: Colors.white,
+                                  color: AppTheme.espresso,
                                   fontWeight: FontWeight.w700,
                                   fontSize: 11,
                                 ),

@@ -148,10 +148,10 @@ class _PlansScreenState extends ConsumerState<PlansScreen> {
                       ? _subscribe
                       : null,
                   child: _submitting
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 22,
                           height: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                          child: CircularProgressIndicator(strokeWidth: 2.5, color: Theme.of(context).colorScheme.onPrimary),
                         )
                       : Text(s.subscribeNow),
                 ),
@@ -212,7 +212,7 @@ class _PlanCard extends StatelessWidget {
                       child: const Text(
                         'VIP',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: AppTheme.espresso,
                           fontWeight: FontWeight.w800,
                           fontSize: 11,
                         ),

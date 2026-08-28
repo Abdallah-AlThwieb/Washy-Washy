@@ -166,10 +166,10 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
               FilledButton(
                 onPressed: _controller.text.length >= 4 && !_busy ? _verify : null,
                 child: _busy
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 22,
                         height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Theme.of(context).colorScheme.onPrimary),
                       )
                     : Text(s.verify),
               ),

@@ -165,7 +165,7 @@ class _JobScreenState extends ConsumerState<JobScreen> {
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               color: CleanerTheme.accent.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(CleanerTheme.radius),
               border: Border.all(color: CleanerTheme.accent.withValues(alpha: 0.5)),
             ),
             child: Column(
@@ -194,7 +194,7 @@ class _JobScreenState extends ConsumerState<JobScreen> {
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: Colors.black.withValues(alpha: 0.25),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(CleanerTheme.radius),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -281,7 +281,7 @@ class _JobScreenState extends ConsumerState<JobScreen> {
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: theme.colorScheme.error.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(CleanerTheme.radius),
               ),
               child: Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
             ),
@@ -310,10 +310,10 @@ class _JobScreenState extends ConsumerState<JobScreen> {
                 : _advance,
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(64)),
             child: _busy
-                ? const SizedBox(
+                ? SizedBox(
                     width: 24,
                     height: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                    child: CircularProgressIndicator(strokeWidth: 2.5, color: Theme.of(context).colorScheme.onPrimary),
                   )
                 : Text(
                     _actionLabel(status, canComplete),
@@ -409,7 +409,7 @@ class _Card extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(CleanerTheme.radius),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
       );
